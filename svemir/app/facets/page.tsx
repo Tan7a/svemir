@@ -2,6 +2,9 @@ import Link from "next/link";
 import TopBar from "@/components/TopBar";
 import BlocksView from "@/components/BlocksView";
 import ExportPapersButton from "@/components/ExportPapersButton";
+import ResearchStatsView from "@/components/ResearchStats";
+import PapersTable from "@/components/PapersTable";
+import { computeResearchStats, loadResearchPapers } from "@/lib/research";
 import { listFacets } from "@/lib/queries";
 import { supabase } from "@/lib/supabase-client";
 import { FACET_DIMENSIONS } from "@/lib/constants";
@@ -11,18 +14,29 @@ import type { BlockWithChannelTags, CardItem, ChannelTag } from "@/lib/types";
 export const revalidate = 3600;
 
 /** Orders that render the papers themselves as a block grid. */
-const PAPER_ORDERS = new Set(["newest", "oldest", "alphabetical", "source"]);
+const PAPER_ORDERS = new Set([
+  "newest",
+  "oldest",
+  "published-newest",
+  "published-oldest",
+  "alphabetical",
+  "source",
+]);
 
 type SP = Promise<{ order?: string }>;
 
 /**
- * Research index. Default "By theme" view = the 5-dimension theme directory
- * (unchanged). Other orders (Newest / Oldest / A-Z / By source) render the
- * research papers as a browsable block grid - same intro, different lens.
+ * Research index. Default "By theme" view = overview stats (counts, years,
+ * top themes, sources, theme pairs) above the 5-dimension theme directory.
+ * "Table" = every paper as a sortable, filterable table. Other orders (added /
+ * published / A-Z / By source) render the papers as a block grid.
  */
 export default async function FacetsPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const order = sp?.order && PAPER_ORDERS.has(sp.order) ? sp.order : "themes";
+  const order =
+    sp?.order === "table" || (sp?.order && PAPER_ORDERS.has(sp.order))
+      ? sp.order
+      : "themes";
 
   return (
     <>
@@ -82,8 +96,13 @@ export default async function FacetsPage({ searchParams }: { searchParams: SP })
 
         <div className="mt-10">
           {order === "themes" ? (
-            <div className="px-5 sm:px-8">
+            <div className="flex flex-col gap-14 px-5 sm:px-8">
+              <OverviewStats />
               <ThemesDirectory />
+            </div>
+          ) : order === "table" ? (
+            <div className="px-5 sm:px-8">
+              <TableView />
             </div>
           ) : (
             <PapersGrid order={order} />
@@ -92,6 +111,22 @@ export default async function FacetsPage({ searchParams }: { searchParams: SP })
       </main>
     </>
   );
+}
+
+/** Headline numbers + small charts over every public paper. */
+async function OverviewStats() {
+  const papers = await loadResearchPapers();
+  if (!papers || papers.length === 0) return null;
+  return <ResearchStatsView stats={computeResearchStats(papers)} />;
+}
+
+/** The "Table" view: every paper with its metadata and themes. */
+async function TableView() {
+  const papers = await loadResearchPapers();
+  if (!papers) {
+    return <p className="text-sm text-red-400">Failed to load papers.</p>;
+  }
+  return <PapersTable papers={papers} />;
 }
 
 /** The default view: every theme grouped by its dimension. */
@@ -168,6 +203,16 @@ async function PapersGrid({ order }: { order: string }) {
     .eq("kind", "paper")
     .limit(500);
   switch (order) {
+    case "published-newest":
+      query = query
+        .order("paper_year", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false });
+      break;
+    case "published-oldest":
+      query = query
+        .order("paper_year", { ascending: true, nullsFirst: false })
+        .order("created_at", { ascending: true });
+      break;
     case "oldest":
       query = query.order("created_at", { ascending: true });
       break;

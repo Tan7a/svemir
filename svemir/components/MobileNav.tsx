@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isHomeSummary } from "@/lib/home";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MenuPanel, MenuItem } from "./ui/Menu";
 import { IconMenu, IconClose } from "./ui/icons";
@@ -38,9 +39,15 @@ export default function MobileNav() {
   }, []);
 
   const onHome = pathname === "/";
-  const view = searchParams.get("view") === "channels" ? "channels" : "blocks";
+  const summary = onHome && isHomeSummary((k) => searchParams.get(k));
+  const view = summary
+    ? null
+    : searchParams.get("view") === "channels"
+      ? "channels"
+      : "blocks";
 
   const destinations: Dest[] = [
+    { label: "Home", href: "/", active: summary },
     { label: "Blocks", href: "/?view=blocks", active: onHome && view === "blocks" },
     {
       label: "Channels",
@@ -54,6 +61,8 @@ export default function MobileNav() {
       href: "/design-system",
       active: pathname === "/design-system",
     },
+    // The TopBar's Guestbook link hides below sm to keep room for search.
+    { label: "Guestbook", href: "/guestbook", active: pathname === "/guestbook" },
   ];
 
   function go(href: string) {

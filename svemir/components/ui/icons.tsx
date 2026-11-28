@@ -27,6 +27,26 @@ export function IconEye({ size = 16, className = "" }: IconProps) {
   );
 }
 
+/** svemir's own thin-stroke magnifier - the search button and panel. */
+export function IconSearch({ size = 16, className = "" }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className={className} aria-hidden>
+      <circle cx="8.75" cy="8.75" r="5.25" />
+      <path d="M12.75 12.75L16.5 16.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** svemir's own thin-stroke tag - the Garden's show/hide labels toggle. */
+export function IconTag({ size = 16, className = "" }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className={className} aria-hidden>
+      <path d="M3.5 3.5H10L16.5 10L10 16.5L3.5 10V3.5Z" strokeLinejoin="round" />
+      <circle cx="7.25" cy="7.25" r="1.25" />
+    </svg>
+  );
+}
+
 /** svemir's own thin-stroke padlock - private channels. */
 export function IconLock({ size = 16, className = "" }: IconProps) {
   return (

@@ -5,6 +5,7 @@ import Image from "next/image";
 import type { CardItem, ChannelTag } from "@/lib/types";
 import SelectionCircle from "./ui/SelectionCircle";
 import ChannelChip from "./ui/ChannelChip";
+import { shortDate } from "@/lib/format";
 
 type Props = {
   block: CardItem & { channels?: ChannelTag[] };
@@ -68,6 +69,7 @@ export default function BlockCard({
   const authors = authorLine(block);
   const selectable = typeof onToggleSelect === "function";
   const circleAlwaysOn = selected || selectionActive;
+  const added = shortDate(block.created_at);
 
   return (
     <div className="group relative">
@@ -102,6 +104,12 @@ export default function BlockCard({
                   {block.description}
                 </span>
               )}
+              {added && (
+                // Revealed on hover, like the other cards' caption.
+                <span className="mt-auto text-[10px] text-neutral-500 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                  Added {added}
+                </span>
+              )}
             </div>
           ) : block.image_url ? (
             <Image
@@ -121,7 +129,8 @@ export default function BlockCard({
             </div>
           )}
 
-          {/* Hover caption - title + source fade up over a gradient scrim. Papers
+          {/* Hover caption - title, source and the date it was added fade up
+              over a gradient scrim. Papers
               already show their title at rest, so the scrim is skipped for them. */}
           {!isPaper && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 pt-10 opacity-0 transition duration-300 ease-out group-hover:opacity-100">
@@ -134,6 +143,7 @@ export default function BlockCard({
                   {block.kind === "link" && <span aria-hidden>↗</span>}
                 </span>
               )}
+              {added && <span className="text-[10px] text-white/55">Added {added}</span>}
             </div>
           )}
         </div>

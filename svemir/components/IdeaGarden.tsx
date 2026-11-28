@@ -12,6 +12,7 @@ import {
   IconPause,
   IconSoundOn,
   IconSoundOff,
+  IconTag,
 } from "@/components/ui/icons";
 
 export type GardenLeaf = { id: string; title: string; createdAt: string };
@@ -54,6 +55,11 @@ type Props = {
   onRootSelect?: (root: GardenRoot) => void;
   /** Trunk/branch clicked: open the shell panel on that channel. Via ref too. */
   onTreeSelect?: (channelId: string) => void;
+  /**
+   * Homepage preview: the scene only (no labels toggle, sound, pause,
+   * scrubber or credit). Fixed for the component's life; read via a ref.
+   */
+  preview?: boolean;
 };
 
 const GOLDEN = 137.50776405003785 * (Math.PI / 180);
@@ -241,8 +247,11 @@ export default function IdeaGarden({
   roots = NO_ROOTS,
   onRootSelect,
   onTreeSelect,
+  preview = false,
 }: Props) {
   const router = useRouter();
+  // Read inside the scene effect without becoming one of its deps.
+  const previewRef = useRef(preview);
   const mountRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   // Selection callbacks follow the showLabels/motionOn state+ref pattern: the
@@ -267,8 +276,9 @@ export default function IdeaGarden({
   );
   // Show/hide the channel labels (pills + leader lines). The render loop reads the
   // ref every frame; the state just drives the button + keeps the ref in sync.
-  const [showLabels, setShowLabels] = useState(true);
-  const showLabelsRef = useRef(true);
+  // The homepage preview starts with labels off (its toggle turns them on).
+  const [showLabels, setShowLabels] = useState(!preview);
+  const showLabelsRef = useRef(!preview);
   // Forest ambience (off by default; created on first toggle = user gesture).
   const [soundOn, setSoundOn] = useState(false);
   const audioRef = useRef<ForestAudio | null>(null);
@@ -888,7 +898,9 @@ export default function IdeaGarden({
     // The stipple is the scene's one big blended-overdraw cost, so phones get a
     // third of the dots. Their size goes up to compensate, keeping the meadow
     // reading at a similar density rather than visibly thinning out.
-    const GRASS_DOTS = Math.min(lite ? 6000 : 20000, Math.max(4000, Math.floor(sceneR * 16)));
+    // Kept sparse on purpose (about 40% of the old meadow): a light scatter of
+    // specks reads as magical, a dense stipple read as noise.
+    const GRASS_DOTS = Math.min(lite ? 2500 : 8000, Math.max(1800, Math.floor(sceneR * 6)));
     const grassSpread = sceneR * 1.35; // reach past the tree ring
     const dotPos = new Float32Array(GRASS_DOTS * 3);
     const dotCol = new Float32Array(GRASS_DOTS * 3);
@@ -902,12 +914,14 @@ export default function IdeaGarden({
       // and the per-dot colour lerps toward the sky the further out it sits:
       // density + colour together read as one gradient from a thick green
       // centre to a dissolving edge.
-      const frac = Math.pow(Math.random(), 1.6);
+      const frac = Math.pow(Math.random(), 1.3); // gentler centre bias: less clumping
       const rad = frac * grassSpread;
       dotPos[i * 3] = Math.cos(a) * rad;
       dotPos[i * 3 + 1] = Math.random() * 0.22; // hug the ground
       dotPos[i * 3 + 2] = Math.sin(a) * rad;
-      dotTint.copy(grassInk).lerp(skyColor, Math.min(0.85, frac * 0.9));
+      // Radial fade plus a random per-dot dim, so the specks vary in brightness
+      // like a starry field instead of one flat grey (still matte, no glow).
+      dotTint.copy(grassInk).lerp(skyColor, Math.min(0.9, frac * 0.8 + Math.random() * 0.4));
       dotCol[i * 3] = dotTint.r;
       dotCol[i * 3 + 1] = dotTint.g;
       dotCol[i * 3 + 2] = dotTint.b;
@@ -918,7 +932,7 @@ export default function IdeaGarden({
     const dotMat = new THREE.PointsMaterial({
       map: dotTex,
       vertexColors: true,
-      size: lite ? 5 : 4,
+      size: lite ? 4 : 3,
       sizeAttenuation: false,
       transparent: true,
       opacity: 0.6,
@@ -935,7 +949,7 @@ export default function IdeaGarden({
     // bee "pollination path" idea); birds just fly around and above the canopy.
     // Each bird costs ~3 curve evaluations per frame plus its share of the
     // rewritten vertex buffer, so phones fly a smaller flock.
-    const BIRD_COUNT = Math.min(lite ? 14 : 26, Math.max(lite ? 8 : 12, built.length + 8));
+    const BIRD_COUNT = Math.min(lite ? 18 : 36, Math.max(lite ? 10 : 16, built.length + 12));
     const birdCurves: THREE.CatmullRomCurve3[] = [];
     const birdSpeed: number[] = [];
     const birdPhase: number[] = [];
@@ -979,14 +993,12 @@ export default function IdeaGarden({
     const birdGeo = new THREE.BufferGeometry();
     const birdPos = new Float32Array(BIRD_COUNT * BIRD_SEGS * 2 * 3);
     birdGeo.setAttribute("position", new THREE.BufferAttribute(birdPos, 3));
-    const birdMat = new THREE.LineBasicMaterial({
-      color: lineColor,
-      transparent: true,
-      opacity: 0.9,
-    });
+    const birdMat = new THREE.LineBasicMaterial({ color: lineColor });
     scene.add(new THREE.LineSegments(birdGeo, birdMat));
 
-    const birdSpan = Math.max(5, Math.min(13, maxH * 0.13)); // wingspan (world units)
+    // Wingspan (world units). Doubled from the first version so the flock
+    // reads at a glance, including in the small homepage preview.
+    const birdSpan = Math.max(9, Math.min(26, maxH * 0.26));
     const bPos = new THREE.Vector3();
     const bFwd = new THREE.Vector3();
     const bSide = new THREE.Vector3();
@@ -1074,10 +1086,20 @@ export default function IdeaGarden({
       const needFromH = sceneR / aspect; // horizontal needs halfW ≥ sceneR
       const fitAll = Math.max(needV, needFromH);
       // Roomy landscape viewports (desktop) keep the exact fit-everything look.
-      const small = aspect < 1 || h < SHORT_VIEW;
+      // The homepage preview never takes the phone crop below (its card is
+      // short, which would otherwise trigger it).
+      const isPreview = previewRef.current;
+      const small = !isPreview && (aspect < 1 || h < SHORT_VIEW);
+      // The homepage preview frames tighter: the trees only reach ~0.76 of
+      // sceneR, the rest is the fading ground stipple, so a pad under 1 makes
+      // the garden bigger while every tree stays in frame (only the faint dot
+      // fringe past the trees is trimmed). 0.885 = the size Tanja settled on.
+      const pad = isPreview ? 0.885 : 1.18;
       const treeFit = (maxH * SMALL_VIEW_TREE_FIT) / Math.sqrt(aspect);
-      const halfH = (small ? Math.min(fitAll, treeFit) : fitAll) * 1.18 + 1;
-      minZoomFit = Math.min(0.5, halfH / (fitAll * 1.18 + 1));
+      // The preview always shows the whole garden, nothing cropped.
+      const fit = small ? Math.min(fitAll, treeFit) : fitAll;
+      const halfH = fit * pad + 1;
+      minZoomFit = Math.min(0.5, halfH / (fitAll * pad + 1));
       camera.top = halfH;
       camera.bottom = -halfH;
       camera.right = halfH * aspect;
@@ -1115,6 +1137,12 @@ export default function IdeaGarden({
     controls.target.set(0, targetY, 0);
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.18; // very gentle drift
+    // Homepage preview: drag to rotate like the Garden page, but no zoom (the
+    // mouse wheel must keep scrolling the homepage) and no pan.
+    if (previewRef.current) {
+      controls.enableZoom = false;
+      controls.enablePan = false;
+    }
     // Drift on/off has three inputs: the visitor's explicit Pause/Play toggle
     // (motionRef, also flipped by clicking empty space on desktop), a transient
     // pause while dragging, and on touch a few seconds of hold after a gesture so
@@ -1212,6 +1240,9 @@ export default function IdeaGarden({
     slider.addEventListener("input", onScrub);
     scrubWrap.appendChild(slider);
     scrubWrap.appendChild(dateLabel);
+    // The homepage preview has no time scrubber (its card is too small, and
+    // the full Garden is one click away).
+    if (previewRef.current) scrubWrap.style.display = "none";
     overlay.appendChild(scrubWrap);
     applyScrub();
 
@@ -1760,16 +1791,30 @@ export default function IdeaGarden({
         ref={overlayRef}
         className="pointer-events-none absolute inset-0 overflow-hidden"
       />
-      {/* Garden controls: hide/show labels + forest ambience (top-left). */}
-      <div className="absolute left-4 top-4 z-40 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setShowLabels((v) => !v)}
-          aria-pressed={showLabels}
-          className={`${toggleClass} ${showLabels ? "text-neutral-100" : "text-neutral-500 hover:text-neutral-300"}`}
-        >
-          {showLabels ? "Hide labels" : "Show labels"}
-        </button>
+      {/* Garden controls: hide/show labels + forest ambience (top-left). The
+          homepage preview shows just two icons (labels, sound) top-right. */}
+      <div className={`absolute z-40 flex gap-2 ${preview ? "right-0 top-0" : "left-4 top-4"}`}>
+        {preview ? (
+          <button
+            type="button"
+            onClick={() => setShowLabels((v) => !v)}
+            aria-pressed={showLabels}
+            aria-label={showLabels ? "Hide labels" : "Show labels"}
+            title={showLabels ? "Hide labels" : "Show labels"}
+            className={`${iconToggleClass} ${showLabels ? "text-neutral-100" : "text-neutral-500 hover:text-neutral-300"}`}
+          >
+            <IconTag size={14} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowLabels((v) => !v)}
+            aria-pressed={showLabels}
+            className={`${toggleClass} ${showLabels ? "text-neutral-100" : "text-neutral-500 hover:text-neutral-300"}`}
+          >
+            {showLabels ? "Hide labels" : "Show labels"}
+          </button>
+        )}
         {/* Icon only, so aria-label carries the meaning for screen readers. */}
         <button
           type="button"
@@ -1781,6 +1826,8 @@ export default function IdeaGarden({
         >
           {soundOn ? <IconSoundOn size={14} /> : <IconSoundOff size={14} />}
         </button>
+        {!preview && (
+        <>
         {/* Stop the drift so the garden holds still while you browse. Clicking
             empty space toggles the same state. */}
         <button
@@ -1793,9 +1840,12 @@ export default function IdeaGarden({
         >
           {motionOn ? <IconPause size={14} /> : <IconPlay size={14} />}
         </button>
+        </>
+        )}
       </div>
       {/* Credit for the garden concept, sitting just above the site's
           "designed & built by Tanja" pill (bottom-right). */}
+      {!preview && (
       <a
         href="https://x.com/poetengineer__"
         target="_blank"
@@ -1804,6 +1854,7 @@ export default function IdeaGarden({
       >
         Inspired by Poet Engineer
       </a>
+      )}
     </div>
   );
 }

@@ -3,7 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase-client";
 import TopBar from "@/components/TopBar";
+import { Suspense } from "react";
 import BlocksView from "@/components/BlocksView";
+import ChannelBlocks from "@/components/ChannelBlocks";
+import { compareNewestAdded, type ChannelBlock } from "@/lib/channel-order";
 import { ITEM_CARD_COLUMNS } from "@/lib/types";
 import type { CardItem, Channel, ChannelWithBlocks } from "@/lib/types";
 import ChannelCard from "@/components/ChannelCard";
@@ -57,7 +60,7 @@ export default async function ChannelPage({ params }: { params: Params }) {
       | null;
   };
   type ChildRow = Channel & {
-    covers: { position: number; items: unknown }[] | null;
+    covers: { position: number; connected_at: string | null; items: unknown }[] | null;
     meta: { count: number }[] | null;
   };
   type ChannelWithKids = ChannelWithConns & {
@@ -69,11 +72,12 @@ export default async function ChannelPage({ params }: { params: Params }) {
     .select(
       `*,
        connections(position, connected_at, items(${ITEM_CARD_COLUMNS})),
-       children:channels!parent_id(*, covers:connections(position, items(${ITEM_CARD_COLUMNS})), meta:connections(count))`
+       children:channels!parent_id(*, covers:connections(position, connected_at, items(${ITEM_CARD_COLUMNS})), meta:connections(count))`
     )
     .eq("slug", slug)
-    .order("position", { referencedTable: "children.covers", ascending: true })
-    .limit(8, { referencedTable: "children.covers" })
+    // Newest-added covers, so a nested card previews what just landed in it.
+    .order("connected_at", { referencedTable: "children.covers", ascending: false })
+    .limit(12, { referencedTable: "children.covers" })
     .maybeSingle();
 
   if (!channelRow) notFound();
@@ -81,21 +85,22 @@ export default async function ChannelPage({ params }: { params: Params }) {
   const { connections: parentConns, children, ...channelBase } = parent;
   const channel = channelBase as Channel;
 
+  // Newest-added first (connected_at, then created_at). position is no help:
+  // every connection since the 0001 import is saved with position 0.
   function blocksFromConns(
-    conns: { position: number; items: unknown }[] | null
-  ): CardItem[] {
+    conns: { connected_at?: string | null; items: unknown }[] | null
+  ): ChannelBlock[] {
     return (conns ?? [])
-      .map((row) => {
+      .map((row): ChannelBlock | null => {
         const it = row.items;
-        const item = Array.isArray(it) ? it[0] : it;
-        return { position: row.position, item: item as CardItem | undefined };
+        const item = (Array.isArray(it) ? it[0] : it) as CardItem | undefined;
+        return item ? { ...item, connected_at: row.connected_at ?? null } : null;
       })
-      .filter((r): r is { position: number; item: CardItem } => !!r.item)
-      .sort((a, b) => a.position - b.position)
-      .map((r) => r.item);
+      .filter((b): b is ChannelBlock => !!b)
+      .sort(compareNewestAdded);
   }
 
-  const blocks: CardItem[] = blocksFromConns(parentConns);
+  const blocks: ChannelBlock[] = blocksFromConns(parentConns);
 
   // Info-popup extras, mirroring what ChannelCard derives for the card menu.
   // Every connection row is already fetched here (no limit), so the most recent
@@ -151,7 +156,7 @@ export default async function ChannelPage({ params }: { params: Params }) {
           <div>
             <h1 className="flex items-baseline gap-3">
               <Link
-                href="/"
+                href="/?view=channels"
                 className="font-[family-name:var(--font-display)] text-3xl tracking-wider text-neutral-500 hover:text-neutral-200"
               >
                 svemir
@@ -217,7 +222,11 @@ export default async function ChannelPage({ params }: { params: Params }) {
           ) : null
         ) : (
           <div className="pt-8">
-            <BlocksView blocks={blocks} />
+            {/* Client-side sort menu (?order=); the fallback is the same
+                newest-added grid, so nothing shifts while it hydrates. */}
+            <Suspense fallback={<BlocksView blocks={blocks} />}>
+              <ChannelBlocks blocks={blocks} />
+            </Suspense>
           </div>
         )}
       </main>

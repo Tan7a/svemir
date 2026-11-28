@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isHomeSummary } from "@/lib/home";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ORDER_OPTIONS,
@@ -111,7 +112,8 @@ export default function OrderDropdown() {
     setLoadingValues(false);
   }
 
-  if (pathname !== "/") return null;
+  // Only on the Blocks / Channels browser; the bare "/" summary has no sort.
+  if (pathname !== "/" || isHomeSummary((k) => searchParams.get(k))) return null;
 
   const view: ViewKind =
     searchParams.get("view") === "channels" ? "channels" : "blocks";
@@ -127,7 +129,7 @@ export default function OrderDropdown() {
       : ORDER_OPTIONS;
   // Must stay in sync with the server-side default in app/page.tsx.
   const defaultOrder: OrderKind =
-    view === "channels" ? "alphabetical" : "newest";
+    view === "channels" ? "updated" : "newest";
   const current = (searchParams.get("order") as OrderKind | null) ?? defaultOrder;
 
   // Which value filter (if any) is currently applied - drives the button label

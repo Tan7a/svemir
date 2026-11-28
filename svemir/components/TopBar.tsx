@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import TopBarSearch from "./TopBarSearch";
+import SearchButton from "./search/SearchButton";
 import ViewNav from "./ViewNav";
 import MobileNav from "./MobileNav";
 import OrderDropdown from "./OrderDropdown";
@@ -19,20 +19,18 @@ export default function TopBar() {
   // floating + menu. Keeping the header a plain opaque bar lets all menus
   // frost the page identically.
   return (
-    <header className="sticky top-0 z-30 grid h-12 grid-cols-[1fr_auto_1fr] items-center gap-4 bg-background px-5 sm:px-8">
+    <header className="sticky top-0 z-30 grid h-12 grid-cols-[auto_1fr] items-center gap-4 bg-background px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
       <div className="flex min-w-0 items-center gap-5">
         <BrandMark />
-        <Suspense
-          fallback={<div className="hidden h-6 w-56 md:block" aria-hidden />}
-        >
-          <TopBarSearch />
-        </Suspense>
+        {/* Opens the quick search panel (also / or Cmd+K anywhere). */}
+        <SearchButton />
       </div>
 
       {/* Center - the view switcher, viewport-centered via the symmetric 1fr
           side columns so it never shifts when the left/right widths change
-          between pages. Collapses to the hamburger at md. */}
-      <div className="flex justify-center">
+          between pages. Collapses to the hamburger at md, where this column
+          is dropped so the right-hand controls can't cover the search icon. */}
+      <div className="hidden justify-center md:flex">
         <Suspense fallback={null}>
           <ViewNav />
         </Suspense>
@@ -42,7 +40,7 @@ export default function TopBar() {
         {/* Quiet Guestbook link, sitting next to the sort control. */}
         <Link
           href="/guestbook"
-          className="rounded-full px-3 py-1 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-100"
+          className="hidden rounded-full px-3 py-1 sm:inline-block text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-100"
         >
           Guestbook
         </Link>
