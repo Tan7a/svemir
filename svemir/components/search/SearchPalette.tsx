@@ -174,7 +174,7 @@ export default function SearchPalette() {
 
   const close = useCallback(() => setOpen(false), []);
 
-  // Global shortcuts (/ and Cmd/Ctrl+K) and the open event.
+  // Global shortcuts (/ and Cmd/Ctrl+K), the open event, and Back/Forward.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -199,11 +199,16 @@ export default function SearchPalette() {
       const q = (e as CustomEvent<{ q?: string }>).detail?.q;
       openPanel(q);
     };
+    // Browser Back/Forward changes the page underneath: close the panel (and
+    // with it the scroll lock) instead of leaving it over the wrong page.
+    const onPopState = () => close();
     window.addEventListener("keydown", onKey);
     window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
+    window.addEventListener("popstate", onPopState);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_SEARCH_EVENT, onOpen);
+      window.removeEventListener("popstate", onPopState);
     };
   }, [open, openPanel, close]);
 
@@ -404,13 +409,9 @@ export default function SearchPalette() {
       e.preventDefault();
       e.stopPropagation();
       close();
-    } else if (e.key === "Tab" && trimmed) {
-      // Tab / Shift+Tab cycle the type chips, like switching tabs.
-      e.preventDefault();
-      const i = TYPE_CHIPS.findIndex((c) => c.value === type);
-      const next = (i + (e.shiftKey ? -1 : 1) + TYPE_CHIPS.length) % TYPE_CHIPS.length;
-      chooseType(TYPE_CHIPS[next].value);
     }
+    // Tab is left alone on purpose: it moves focus to the chips, sort and
+    // preview buttons like everywhere else (no keyboard trap).
   };
 
   if (!open) return null;
@@ -452,7 +453,7 @@ export default function SearchPalette() {
               runQuery(e.target.value, sort);
             }}
             onKeyDown={onInputKey}
-            placeholder="Search blocks, papers, channels, concepts"
+            placeholder="What are you curious about today?"
             aria-label="Search svemir"
             aria-controls="search-panel-list"
             aria-activedescendant={activeRow ? `search-row-${active}` : undefined}
@@ -658,7 +659,6 @@ export default function SearchPalette() {
           <span>↑ ↓ move</span>
           <span>↵ open</span>
           <span>⌘ ↵ all results</span>
-          <span>tab filter</span>
           <span className="ml-auto">/ or ⌘K anywhere</span>
         </div>
       </div>

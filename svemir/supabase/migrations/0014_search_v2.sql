@@ -2,9 +2,11 @@
 -- /search results page.
 --
 -- What it adds over search_block_cards (0011):
---   * Prefix matching while you type: "graph" also finds "graphite". The
---     stemmed websearch query (quotes, OR, -word still work) is OR-ed with a
---     prefix query built from the raw words ("graph:* & desi:*").
+--   * Prefix matching while you type: "graph" also finds "graphite". Only
+--     the LAST word is prefix-completed, as the half-typed one: the result is
+--     websearch(q) OR (websearch(everything before it) AND last:*). Skipped
+--     when the query has quotes or the last word is an -exclusion, so phrase
+--     search and "-word" keep their exact websearch meaning.
 --   * Author names: papers match on paper_authors too.
 --   * A sort argument: 'newest' (default), 'oldest' or 'relevance'. Relevance
 --     uses ts_rank_cd with normalization 32 so long scraped articles that
@@ -44,21 +46,32 @@ returns table (
 language sql
 stable
 as $$
-  with words as (
-    -- Lowercase, keep letters/digits/spaces only (so to_tsquery can't choke).
-    select trim(regexp_replace(lower(q), '[^[:alnum:][:space:]]+', ' ', 'g')) as w
+  with parts as (
+    select
+      position('"' in q) > 0 as has_quote,
+      -- The last whitespace-separated token (the word being typed) and
+      -- everything before it.
+      substring(trim(q) from '(\S+)$') as last_tok,
+      coalesce(substring(trim(q) from '^(.*\S)\s+\S+$'), '') as head
   ),
   queries as (
     select
       websearch_to_tsquery('english', q) as web,
+      head,
+      -- Letters/digits of the last token only (so to_tsquery can't choke);
+      -- null when prefix matching must not apply.
       case
-        when w <> '' then
-          to_tsquery('simple', regexp_replace(w, '[[:space:]]+', ':* & ', 'g') || ':*')
-      end as pre
-    from words
+        when has_quote or last_tok is null or last_tok like '-%' then null
+        else substring(lower(last_tok) from '([[:alnum:]]+)[^[:alnum:]]*$')
+      end as stem
+    from parts
   ),
   tq as (
-    select case when pre is null then web else web || pre end as tsq
+    select case
+      when stem is null then web
+      when head = '' then web || to_tsquery('simple', stem || ':*')
+      else web || (websearch_to_tsquery('english', head) && to_tsquery('simple', stem || ':*'))
+    end as tsq
     from queries
   ),
   hits as (

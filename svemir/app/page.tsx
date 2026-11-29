@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase-client";
 import TopBar from "@/components/TopBar";
 import { type ViewKind, type OrderKind } from "@/components/FilterBar";
@@ -100,7 +101,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   if (isHomeSummary((k) => sp[k as keyof typeof sp])) {
     return (
       <>
-        <TopBar />
+        <TopBar hideSearch />
         <HomeRoute />
       </>
     );
@@ -462,25 +463,50 @@ async function loadIndexChannels(
  * landed, recently updated channels, a glimpse of the garden), each section
  * leading into its part of the site.
  */
-async function HomeRoute() {
-  if (!supabase) return null;
-  const client = supabase;
-  const [{ data: newest }, chRes, garden] = await Promise.all([
-    client
-      .from("items")
-      .select(`${ITEM_CARD_COLUMNS}, connections(channels(slug, title))`)
-      .order("created_at", { ascending: false })
-      .limit(30), // a few spare: duplicate saves are merged before the 24 shown
-    loadIndexChannels(client, "updated"),
-    loadGarden(client),
-  ]);
+/**
+ * Everything the homepage shows, cached for an hour across visitors (the
+ * same 1h rhythm as the site's other pages). The page itself can't be ISR
+ * cached because it reads searchParams, so without this every visit re-ran
+ * the garden + 500-channel queries. Edits still show up straight away:
+ * every mutation calls revalidatePath("/"), which also clears this entry.
+ * Plain JSON in and out, and the anon client (no cookies), as
+ * unstable_cache requires.
+ */
+const loadHomeData = unstable_cache(
+  async () => {
+    if (!supabase) return null;
+    const client = supabase;
+    const [{ data: newest }, chRes, garden] = await Promise.all([
+      client
+        .from("items")
+        .select(`${ITEM_CARD_COLUMNS}, connections(channels(slug, title))`)
+        .order("created_at", { ascending: false })
+        // Plenty of spare rows: duplicate saves are merged below, and the
+        // grid needs a full 24 for four even rows of 6.
+        .limit(48),
+      loadIndexChannels(client, "updated"),
+      loadGarden(client),
+    ]);
+    return {
+      newest: dedupeBlocks((newest ?? []) as BlockRow[]).slice(0, 24),
+      channels: chRes.channels,
+      gardens: garden.gardens,
+      roots: garden.roots,
+    };
+  },
+  ["svemir-home-v1"],
+  { revalidate: 3600, tags: ["home"] }
+);
 
+async function HomeRoute() {
+  const data = await loadHomeData();
+  if (!data) return null;
   return (
     <HomeView
-      newest={dedupeBlocks((newest ?? []) as BlockRow[]).slice(0, 24)}
-      channels={chRes.channels}
-      gardens={garden.gardens}
-      roots={garden.roots}
+      newest={data.newest}
+      channels={data.channels}
+      gardens={data.gardens}
+      roots={data.roots}
     />
   );
 }

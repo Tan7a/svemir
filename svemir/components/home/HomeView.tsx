@@ -100,21 +100,29 @@ export default function HomeView({
   roots: GardenRoot[];
 }) {
   const recentChannels = channels.filter((c) => c.block_count > 0).slice(0, 8);
+  // Full rows only: 24 when available, otherwise rounded down to a multiple
+  // of 6 (the desktop column count) so the last row is never ragged.
+  const blocks =
+    newest.length >= 6 ? newest.slice(0, Math.min(24, newest.length - (newest.length % 6))) : newest;
 
   return (
     <main className="grid grid-cols-1 gap-x-6 gap-y-14 px-5 pb-28 pt-6 sm:px-8 lg:grid-cols-12 lg:gap-y-20">
       {/* Row 1: name + intro + search (left), the live Garden floating (right) */}
-      <section className="flex flex-col justify-center gap-6 py-4 lg:col-span-5">
+      <section className="flex flex-col justify-center gap-3 py-4 lg:col-span-5">
         <h1 className={`${DISPLAY} text-[clamp(4.5rem,11vw,9rem)] leading-[0.9]`}>Svemir</h1>
-        <p className="max-w-xl text-[15px] leading-relaxed text-neutral-300">
-          A personal universe of references: links, images, notes
-          {/* Deliberate line break from sm up; phones wrap naturally. */}
-          <br className="hidden sm:block" /> and research papers, collected over time and
-          connected by theme.
-        </p>
-        <HomeSearchField />
+        {/* w-fit: the intro text sets the width and the search bar fills
+            exactly that, so the two always line up. */}
+        <div className="flex w-fit max-w-full flex-col gap-6">
+          <p className="max-w-xl text-[17px] leading-relaxed text-neutral-300">
+            A personal universe of references: links, images, notes
+            {/* Deliberate line break from sm up; phones wrap naturally. */}
+            <br className="hidden sm:block" /> and research papers, collected over time and
+            connected by theme.
+          </p>
+          <HomeSearchField />
+        </div>
       </section>
-      <section className="flex flex-col lg:col-span-7">
+      <section className="mt-[30px] flex flex-col lg:col-span-7">
         {/* No frame: the scene's sky is the page background, so it floats. */}
         <div className="relative h-[360px] sm:h-[480px]">
           <HomeGarden gardens={gardens} roots={roots} />
@@ -128,11 +136,11 @@ export default function HomeView({
 
       {/* Row 2: Just added blocks, full width: four rows at every size
           (8 on phones at 2 across, 12 at 3 across, 24 on desktop at 6 across). */}
-      {newest.length > 0 && (
+      {blocks.length > 0 && (
         <section className="flex flex-col gap-5 lg:col-span-12">
           <CardHead title="Just added blocks" href="/?view=blocks" label="All blocks" />
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {newest.slice(0, 24).map((b, i) => (
+            {blocks.map((b, i) => (
               <div
                 key={b.id}
                 className={i >= 12 ? "hidden lg:block" : i >= 8 ? "hidden sm:block" : undefined}

@@ -232,13 +232,15 @@ export default function PaperDetail({ block, inModal = false }: Props) {
     <div
       className={
         inModal
-          ? "relative grid grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[1fr_24rem] md:gap-x-[76px]"
-          : "relative grid h-full grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[1fr_24rem] md:gap-x-[76px]"
+          ? "relative grid grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[minmax(0,1fr)_24rem] md:gap-x-[76px]"
+          : "relative grid h-full grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[minmax(0,1fr)_24rem] md:gap-x-[76px]"
       }
     >
       {/* Left column - title/authors/meta, action row, abstract, themes. Two
-          columns on md+ (content left, connections right); stacks on mobile. */}
-      <div className="flex flex-col gap-5">
+          columns on md+ (content left, connections right); stacks on mobile.
+          min-w-0 (with the minmax(0,1fr) track) lets it shrink so long
+          content never pushes the right column out of the popup. */}
+      <div className="flex min-w-0 flex-col gap-5">
       {/* Header - title, authors, metadata (on top) */}
       <header className="flex flex-col gap-3">
         {editing ? (

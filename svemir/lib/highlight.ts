@@ -51,17 +51,21 @@ function fromMarkers(text: string): Segment[] {
 
 function fromTerms(text: string, terms: string[]): Segment[] {
   if (!terms.length || !text) return [{ text, hit: false }];
+  // Word-start match without a lookbehind (Safari < 16.4 throws on (?<!...)):
+  // group 1 captures the boundary (start of text or a non-letter/digit) and
+  // stays plain; group 2 is the matched word, which gets highlighted.
   const re = new RegExp(
-    `(?<![\\p{L}\\p{N}])(?:${terms.map(escapeRegex).join("|")})[\\p{L}\\p{N}]*`,
+    `(^|[^\\p{L}\\p{N}])((?:${terms.map(escapeRegex).join("|")})[\\p{L}\\p{N}]*)`,
     "giu"
   );
   const out: Segment[] = [];
   let last = 0;
   for (const m of text.matchAll(re)) {
-    const i = m.index ?? 0;
-    if (i > last) out.push({ text: text.slice(last, i), hit: false });
-    out.push({ text: m[0], hit: true });
-    last = i + m[0].length;
+    const start = (m.index ?? 0) + m[1].length;
+    const word = m[2];
+    if (start > last) out.push({ text: text.slice(last, start), hit: false });
+    out.push({ text: word, hit: true });
+    last = start + word.length;
   }
   if (last < text.length) out.push({ text: text.slice(last), hit: false });
   return out;

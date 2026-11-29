@@ -1142,6 +1142,11 @@ export default function IdeaGarden({
     if (previewRef.current) {
       controls.enableZoom = false;
       controls.enablePan = false;
+      // OrbitControls sets touch-action: none, which made the preview swallow
+      // every swipe on a phone. pan-y hands vertical swipes back to the page
+      // (it scrolls), while horizontal swipes still reach the controls and
+      // rotate the garden.
+      renderer.domElement.style.touchAction = "pan-y";
     }
     // Drift on/off has three inputs: the visitor's explicit Pause/Play toggle
     // (motionRef, also flipped by clicking empty space on desktop), a transient
@@ -1539,17 +1544,21 @@ export default function IdeaGarden({
         return;
       }
       if (hoveredRoot) {
-        onRootSelectRef.current?.(hoveredRoot.root);
+        // The homepage preview has no side panel: open the full Garden.
+        if (previewRef.current) router.push("/graph");
+        else onRootSelectRef.current?.(hoveredRoot.root);
         return;
       }
       if (hoveredTrunk) {
-        onTreeSelectRef.current?.(hoveredTrunk);
+        if (previewRef.current) router.push("/graph");
+        else onTreeSelectRef.current?.(hoveredTrunk);
         return;
       }
       // Empty space toggles the drift, on desktop only: on a phone the sky is
       // most of the screen and most taps that miss are simply misses, so this
-      // fired constantly by accident. The Pause button remains.
-      if (!lite) setMotionOn((v) => !v);
+      // fired constantly by accident. The Pause button remains. Never in the
+      // homepage preview, which has no Pause button to undo it.
+      if (!lite && !previewRef.current) setMotionOn((v) => !v);
     }
     renderer.domElement.addEventListener("pointermove", onMove);
     renderer.domElement.addEventListener("pointerleave", onLeave);

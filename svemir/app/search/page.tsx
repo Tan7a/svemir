@@ -96,7 +96,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
             name="q"
             defaultValue={q}
             autoFocus={!q}
-            placeholder="Search blocks, papers, channels, concepts"
+            placeholder="What are you curious about today?"
             aria-label="Search svemir"
             className="min-w-0 flex-1 bg-transparent text-xl text-neutral-100 placeholder:text-neutral-600 focus:outline-none"
             enterKeyHint="search"

@@ -24,7 +24,9 @@ export default function InterceptedBlockPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Modal>
+    // size="fixed": full height from the first frame, so nothing resizes
+    // while the block, its image and suggested connections load.
+    <Modal size="fixed">
       <Suspense fallback={<BlockDetailSkeleton />}>
         <BlockDetailContent params={params} />
       </Suspense>
@@ -43,15 +45,34 @@ async function BlockDetailContent({
   return <BlockDetail block={block} inModal />;
 }
 
-/** Stacked skeleton matching the panel's image-on-top layout. */
+/**
+ * Skeleton with the SAME two-column grid as BlockDetail (title + image left,
+ * details + connections right), so swapping in the real content doesn't move
+ * anything around.
+ */
 function BlockDetailSkeleton() {
   return (
-    <div className="flex flex-col gap-6 px-6 py-6">
-      <div className="h-[40vh] w-full animate-pulse rounded-xl bg-neutral-900" />
-      <div className="h-7 w-3/4 animate-pulse rounded-xl bg-neutral-900" />
-      <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-900" />
-      <div className="mt-2 h-3 w-full animate-pulse rounded bg-neutral-900" />
-      <div className="h-3 w-2/3 animate-pulse rounded bg-neutral-900" />
+    <div className="grid grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[minmax(0,1fr)_24rem] md:gap-x-[76px]">
+      <div className="flex min-w-0 flex-col gap-4 pr-10">
+        <div className="h-8 w-3/4 animate-pulse rounded-xl bg-neutral-900" />
+        <div className="h-4 w-full animate-pulse rounded bg-neutral-900" />
+        <div className="h-4 w-2/3 animate-pulse rounded bg-neutral-900" />
+        <div className="mt-2 h-[50vh] w-full animate-pulse rounded-xl bg-neutral-900" />
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className="h-3 w-full animate-pulse rounded bg-neutral-900" />
+        <div className="h-3 w-full animate-pulse rounded bg-neutral-900" />
+        <div className="mt-4 h-3 w-1/3 animate-pulse rounded bg-neutral-900" />
+        <div className="flex gap-1.5">
+          <div className="h-6 w-24 animate-pulse rounded-full bg-neutral-900" />
+          <div className="h-6 w-20 animate-pulse rounded-full bg-neutral-900" />
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-neutral-900" />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

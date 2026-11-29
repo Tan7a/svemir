@@ -12,7 +12,13 @@ import ProfileCorner from "./ProfileCorner";
  * Persistent top bar across every page of svemir. Brand mark on the left,
  * primary nav (Garden, +Add) on the right.
  */
-export default function TopBar() {
+export default function TopBar({
+  hideSearch = false,
+}: {
+  /** The homepage has its own big search field, so it hides this one. The
+      / and Cmd+K shortcuts still open the search panel everywhere. */
+  hideSearch?: boolean;
+} = {}) {
   // Opaque, NOT backdrop-blurred: a backdrop-filter here would create a
   // "backdrop root" that traps every menu rendered inside the header (sort,
   // mobile nav, brand), making their own glass sample differently from the
@@ -23,7 +29,7 @@ export default function TopBar() {
       <div className="flex min-w-0 items-center gap-5">
         <BrandMark />
         {/* Opens the quick search panel (also / or Cmd+K anywhere). */}
-        <SearchButton />
+        {!hideSearch && <SearchButton />}
       </div>
 
       {/* Center - the view switcher, viewport-centered via the symmetric 1fr
