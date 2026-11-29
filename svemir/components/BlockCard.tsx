@@ -5,6 +5,8 @@ import Image from "next/image";
 import type { CardItem, ChannelTag } from "@/lib/types";
 import SelectionCircle from "./ui/SelectionCircle";
 import ChannelChip from "./ui/ChannelChip";
+import { IconExternal } from "./ui/icons";
+import { shortDate } from "@/lib/format";
 
 type Props = {
   block: CardItem & { channels?: ChannelTag[] };
@@ -68,6 +70,7 @@ export default function BlockCard({
   const authors = authorLine(block);
   const selectable = typeof onToggleSelect === "function";
   const circleAlwaysOn = selected || selectionActive;
+  const added = shortDate(block.created_at);
 
   return (
     <div className="group relative">
@@ -102,6 +105,12 @@ export default function BlockCard({
                   {block.description}
                 </span>
               )}
+              {added && (
+                // Revealed on hover, like the other cards' caption.
+                <span className="mt-auto text-[10px] text-neutral-500 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                  Added {added}
+                </span>
+              )}
             </div>
           ) : block.image_url ? (
             <Image
@@ -121,10 +130,11 @@ export default function BlockCard({
             </div>
           )}
 
-          {/* Hover caption - title + source fade up over a gradient scrim. Papers
+          {/* Hover caption - title, source and the date it was added fade up
+              over a gradient scrim. Papers
               already show their title at rest, so the scrim is skipped for them. */}
           {!isPaper && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 pt-10 opacity-0 transition duration-300 ease-out group-hover:opacity-100">
+            <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 pt-10 opacity-0 transition duration-300 ease-out group-hover:opacity-100 ${block.url ? "pr-14" : ""}`}>
               <span className="line-clamp-2 text-sm font-medium leading-snug text-white">
                 {block.title || "Untitled"}
               </span>
@@ -134,10 +144,31 @@ export default function BlockCard({
                   {block.kind === "link" && <span aria-hidden>↗</span>}
                 </span>
               )}
+              {added && <span className="text-[10px] text-white/55">Added {added}</span>}
             </div>
           )}
         </div>
       </Link>
+
+      {/* Open the original in a new tab, bottom-right of the square on hover.
+          Like the tags and selection circle it's a SIBLING of the card link
+          (a link inside a link is invalid HTML), so it sits in an overlay the
+          size of the square. The overlay ignores the pointer; only the button
+          takes clicks, so the rest of the card still opens the block. */}
+      {block.url && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
+          <a
+            href={block.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open the original in a new tab"
+            title="Open in new tab"
+            className="pointer-events-auto absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100"
+          >
+            <IconExternal size={14} />
+          </a>
+        </div>
+      )}
 
       {/* Topic tags - siblings of the card link (not nested inside it) so each
           tag navigates to its own channel. A nested <a> inside the block <a>

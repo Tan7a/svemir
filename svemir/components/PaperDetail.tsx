@@ -17,7 +17,15 @@ type Props = {
 
 const DIMENSION_ORDER = FACET_DIMENSIONS.map((d) => d.key);
 
-type FacetValue = { value: string; slug: string; count: number };
+type FacetValue = {
+  value: string;
+  slug: string;
+  count: number;
+  /** How THIS paper relates to the theme (per-link, RLS-gated). */
+  note: string | null;
+  /** What the theme means in general (per-facet). */
+  definition: string | null;
+};
 type FacetGroup = { dimension: string; values: FacetValue[] };
 
 function relativeTime(iso: string): string {
@@ -90,35 +98,47 @@ export default function PaperDetail({ block, inModal = false }: Props) {
     }
   }
 
-  // Facets are public (RLS select-using-true), so fetch them with the anon
-  // client. Grouped by dimension in canonical order.
+  // Theme links are readable only for public papers (block_is_public RLS,
+  // migration 0012), so the anon client is the right one: it returns this
+  // paper's links + per-link notes when the paper is visible, nothing when not.
+  // Never swap in the service-role client here. Grouped by dimension in
+  // canonical order.
   useEffect(() => {
     if (!supabase) return;
     let cancelled = false;
+    type FacetRow = {
+      dimension: string;
+      value: string;
+      slug: string;
+      paper_count: number;
+      definition: string | null;
+    };
     supabase
       .from("paper_facet_links")
-      .select("paper_facets(dimension, value, slug, paper_count)")
+      .select("note, paper_facets(dimension, value, slug, paper_count, definition)")
       .eq("paper_id", block.id)
       .then(({ data }) => {
         if (cancelled || !data) return;
         const rows = data
           .map((r) => {
-            const pf = (r as { paper_facets: unknown }).paper_facets;
-            return (Array.isArray(pf) ? pf[0] : pf) as
-              | { dimension: string; value: string; slug: string; paper_count: number }
-              | null;
+            const row = r as { note: string | null; paper_facets: unknown };
+            const pf = row.paper_facets;
+            const facet = (Array.isArray(pf) ? pf[0] : pf) as FacetRow | null;
+            return facet ? { ...facet, note: row.note } : null;
           })
-          .filter(Boolean) as {
-          dimension: string;
-          value: string;
-          slug: string;
-          paper_count: number;
-        }[];
+          .filter((r): r is FacetRow & { note: string | null } => r !== null);
         const groups = DIMENSION_ORDER.map((dimension) => ({
           dimension,
           values: rows
             .filter((r) => r.dimension === dimension)
-            .map((r) => ({ value: r.value, slug: r.slug, count: r.paper_count })),
+            .sort((a, b) => a.value.localeCompare(b.value))
+            .map((r) => ({
+              value: r.value,
+              slug: r.slug,
+              count: r.paper_count,
+              note: r.note?.trim() || null,
+              definition: r.definition?.trim() || null,
+            })),
         })).filter((g) => g.values.length > 0);
         setFacetGroups(groups);
       });
@@ -212,13 +232,15 @@ export default function PaperDetail({ block, inModal = false }: Props) {
     <div
       className={
         inModal
-          ? "relative grid grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[1fr_24rem] md:gap-x-[76px]"
-          : "relative grid h-full grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[1fr_24rem] md:gap-x-[76px]"
+          ? "relative grid grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[minmax(0,1fr)_24rem] md:gap-x-[76px]"
+          : "relative grid h-full grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[minmax(0,1fr)_24rem] md:gap-x-[76px]"
       }
     >
       {/* Left column - title/authors/meta, action row, abstract, themes. Two
-          columns on md+ (content left, connections right); stacks on mobile. */}
-      <div className="flex flex-col gap-5">
+          columns on md+ (content left, connections right); stacks on mobile.
+          min-w-0 (with the minmax(0,1fr) track) lets it shrink so long
+          content never pushes the right column out of the popup. */}
+      <div className="flex min-w-0 flex-col gap-5">
       {/* Header - title, authors, metadata (on top) */}
       <header className="flex flex-col gap-3">
         {editing ? (
@@ -315,34 +337,62 @@ export default function PaperDetail({ block, inModal = false }: Props) {
         )}
       </section>
 
-      {/* Facets - the 5-dimension network tags (public). */}
+      {/* Themes - the 5-dimension tags, each with this paper's note (how it
+          relates) and the theme's general definition behind a disclosure. */}
       {facetGroups.length > 0 && (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-4">
           <h2 className="text-xs font-medium uppercase tracking-wide text-neutral-500">
             Themes
           </h2>
           {facetGroups.map((g) => {
             const dim = FACET_DIMENSION_BY_KEY[g.dimension];
             return (
-              <div key={g.dimension} className="flex flex-col gap-1.5">
+              <div key={g.dimension} className="flex flex-col gap-2">
                 <span className="text-[10px] uppercase tracking-wide text-neutral-500">
                   {dim?.label ?? g.dimension}
                 </span>
-                <div className="flex flex-wrap gap-1.5">
+                <ul className="flex flex-col gap-3">
                   {g.values.map((v) => (
-                    <Link
-                      key={v.slug}
-                      href={`/facet/${v.slug}`}
-                      title="See definition & all papers with this theme"
-                      className="rounded-full border border-neutral-700 px-2.5 py-1 text-xs text-neutral-300 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
-                    >
-                      {v.value}
-                      {v.count > 1 && (
-                        <span className="ml-1 text-neutral-500">·{v.count}</span>
+                    <li key={v.slug} className="flex flex-col items-start gap-1.5">
+                      <Link
+                        href={`/facet/${v.slug}`}
+                        title="See all papers with this theme"
+                        className="rounded-full border border-neutral-700 px-2.5 py-1 text-xs text-neutral-200 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
+                      >
+                        {v.value}
+                        {v.count > 1 && (
+                          <span className="ml-1 text-neutral-500">·{v.count}</span>
+                        )}
+                      </Link>
+                      {v.note && (
+                        <p
+                          className={`pl-1 text-sm leading-relaxed text-neutral-300 ${
+                            inModal ? "" : "max-w-prose"
+                          }`}
+                        >
+                          {v.note}
+                        </p>
                       )}
-                    </Link>
+                      {v.definition && (
+                        <details className="group pl-1 text-xs">
+                          <summary className="cursor-pointer list-none text-neutral-500 hover:text-neutral-200 [&::-webkit-details-marker]:hidden">
+                            <span className="inline-block w-3 transition-transform group-open:rotate-90">
+                              ›
+                            </span>
+                            What this theme means
+                          </summary>
+                          <p
+                            className={`mt-1.5 pl-3 leading-relaxed text-neutral-400 ${
+                              inModal ? "" : "max-w-prose"
+                            }`}
+                          >
+                            {v.definition}
+                          </p>
+                        </details>
+                      )}
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             );
           })}

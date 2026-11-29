@@ -544,22 +544,43 @@ export async function updateItemChannelsAndCategories(
     .eq("id", blockId);
   if (catErr) return { success: false, error: catErr.message };
 
-  const { error: deleteErr } = await client
+  const channelIds = [
+    ...new Set(
+      (
+        await Promise.all(channelTitles.map((n) => ensureChannelId(client, n)))
+      ).filter((id): id is string => id !== null)
+    ),
+  ];
+
+  // Diff against the block's current connections instead of delete-all +
+  // re-insert: untouched connections keep their original connected_at, so
+  // editing a block doesn't jump it to the top of its "newest added" channels.
+  const { data: existing, error: existingErr } = await client
     .from("connections")
-    .delete()
+    .select("channel_id")
     .eq("block_id", blockId);
-  if (deleteErr) return { success: false, error: deleteErr.message };
+  if (existingErr) return { success: false, error: existingErr.message };
 
-  const channelIds = (
-    await Promise.all(channelTitles.map((n) => ensureChannelId(client, n)))
-  ).filter((id): id is string => id !== null);
+  const have = new Set(
+    ((existing ?? []) as { channel_id: string }[]).map((r) => r.channel_id)
+  );
+  const want = new Set(channelIds);
+  const toRemove = [...have].filter((id) => !want.has(id));
+  const toAdd = channelIds.filter((id) => !have.has(id));
 
-  if (channelIds.length > 0) {
+  if (toRemove.length > 0) {
+    const { error: deleteErr } = await client
+      .from("connections")
+      .delete()
+      .eq("block_id", blockId)
+      .in("channel_id", toRemove);
+    if (deleteErr) return { success: false, error: deleteErr.message };
+  }
+
+  if (toAdd.length > 0) {
     const { error: linkErr } = await client
       .from("connections")
-      .insert(
-        channelIds.map((channel_id) => ({ block_id: blockId, channel_id }))
-      );
+      .insert(toAdd.map((channel_id) => ({ block_id: blockId, channel_id })));
     if (linkErr) return { success: false, error: linkErr.message };
   }
 

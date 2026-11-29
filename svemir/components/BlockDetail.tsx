@@ -178,14 +178,17 @@ export default function BlockDetail({ block, inModal = false }: Props) {
     <div
       className={
         inModal
-          ? "relative grid grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[1fr_24rem] md:gap-x-[76px]"
-          : "relative grid h-full grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[1fr_24rem] md:gap-x-[76px]"
+          ? "relative grid grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[minmax(0,1fr)_24rem] md:gap-x-[76px]"
+          : "relative grid h-full grid-cols-1 gap-8 px-8 py-8 md:grid-cols-[minmax(0,1fr)_24rem] md:gap-x-[76px]"
       }
     >
       {/* Left column - title + description on top, then image/text, URL, reader.
           Two columns on md+ (image/title left, connections right); stacks on
-          mobile. In the modal the same grid keeps the popup horizontal. */}
-      <div className="flex flex-col gap-4">
+          mobile. In the modal the same grid keeps the popup horizontal.
+          minmax(0,1fr) + min-w-0: lets this column shrink below its content's
+          natural width, so a long unbroken URL truncates instead of shoving the
+          right column out past the popup's edge. */}
+      <div className="flex min-w-0 flex-col gap-4">
         <header className={inModal ? "pr-10" : ""}>
           {editing ? (
             <input
@@ -281,13 +284,13 @@ export default function BlockDetail({ block, inModal = false }: Props) {
             href={block.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center gap-2 self-start rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-900"
+            className="group flex max-w-full items-center gap-2 self-start rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-900"
             title="Open source in new tab"
           >
             <span className="text-neutral-500">
               <GlobeIcon />
             </span>
-            <span className="max-w-[42rem] truncate font-mono">
+            <span className="min-w-0 max-w-[42rem] truncate font-mono">
               {block.url}
             </span>
             <span className="text-neutral-600 opacity-0 transition-opacity group-hover:opacity-100">

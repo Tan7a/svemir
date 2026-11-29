@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { VIEW_OPTIONS, type ViewKind } from "./FilterBar";
+import { isHomeSummary } from "@/lib/home";
 
 /**
  * Horizontal view switcher, centered in the TopBar. Channels / Blocks set the
@@ -23,7 +24,9 @@ export default function ViewNav() {
   const onDesignSystem = pathname === "/design-system";
 
   // Blocks / Channels only reflect state on home; elsewhere neither is active.
-  const activeView: ViewKind | null = !onHome
+  // On the bare "/" summary homepage neither is active either.
+  const activeView: ViewKind | null =
+    !onHome || isHomeSummary((k) => searchParams.get(k))
     ? null
     : searchParams.get("view") === "channels"
       ? "channels"

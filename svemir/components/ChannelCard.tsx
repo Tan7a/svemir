@@ -4,17 +4,24 @@ import type { ChannelWithBlocks } from "@/lib/types";
 import ChannelActions from "./ChannelActions";
 import EditableTitle from "./EditableTitle";
 import { renameChannel } from "@/app/admin/actions";
+import { shortDate } from "@/lib/format";
 
 type Props = {
-  channel: ChannelWithBlocks & { last_connected_at?: string | null };
+  channel: ChannelWithBlocks & {
+    last_connected_at?: string | null;
+    /** Channels nested inside this one (Channels index only). */
+    child_count?: number;
+    /** Parent's title, when this is a nested channel surfaced by a filter. */
+    parent_title?: string | null;
+  };
 };
 
 const MAX_THUMBS = 8;
 
 /**
  * Channel card for the home Channels view. Title + meta sit top-left, and a
- * full-width strip of real block thumbnails fills the space below (no empty
- * placeholder cells). The "…" actions menu appears in the top-right on hover.
+ * full-width strip of real block thumbnails (newest added first) fills the
+ * space below (no empty placeholder cells). The "…" actions menu appears in the top-right on hover.
  */
 export default function ChannelCard({ channel }: Props) {
   const thumbs = channel.blocks.slice(0, MAX_THUMBS);
@@ -49,23 +56,45 @@ export default function ChannelCard({ channel }: Props) {
           inputClassName="relative z-10 w-full max-w-[260px] border-b border-neutral-500 bg-transparent text-2xl font-semibold text-neutral-100 outline-none"
         />
         <span className="text-xs text-neutral-500">
-          {count} block{count === 1 ? "" : "s"}
+          {[
+            `${count} block${count === 1 ? "" : "s"}`,
+            channel.child_count
+              ? `${channel.child_count} channel${channel.child_count === 1 ? "" : "s"} inside`
+              : null,
+            channel.parent_title ? `in ${channel.parent_title}` : null,
+            channel.last_connected_at
+              ? `updated ${shortDate(channel.last_connected_at)}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
+        {channel.description && (
+          <span className="line-clamp-1 max-w-2xl text-sm text-neutral-400">
+            {channel.description}
+          </span>
+        )}
       </Link>
 
-      {/* Below - full-width strip of real thumbnails. pointer-events-none lets
-          clicks on empty strip space fall through to the channel overlay; each
-          thumbnail re-enables clicks and sits above the overlay (z-10). */}
-      <div className="pointer-events-none flex gap-3 overflow-hidden px-6 pb-6">
+      {/* Below - full-width strip of real thumbnails. It's its own link to the
+          channel (sitting above the stretched-link overlay) so it can scroll
+          sideways on touch screens instead of being cut off. Hidden from
+          assistive tech and the tab order: the title link already covers it. */}
+      <Link
+        href={`/channel/${channel.slug}`}
+        tabIndex={-1}
+        aria-hidden
+        className="relative z-10 flex gap-3 overflow-x-auto px-6 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {thumbs.length === 0 ? (
-          <div className="flex h-[240px] w-full items-center justify-center text-xs text-neutral-600">
+          <div className="flex h-[160px] w-full items-center justify-center text-xs text-neutral-600 sm:h-[240px]">
             No blocks yet
           </div>
         ) : (
           thumbs.map((b) => (
             <div
               key={b.id}
-              className="relative aspect-square h-[240px] w-[240px] shrink-0 overflow-hidden rounded-3xl bg-neutral-900"
+              className="relative aspect-square h-[160px] w-[160px] shrink-0 overflow-hidden rounded-3xl bg-neutral-900 sm:h-[240px] sm:w-[240px]"
             >
               {b.kind === "paper" ? (
                 <div className="flex h-full w-full flex-col gap-1.5 p-3">
@@ -86,7 +115,7 @@ export default function ChannelCard({ channel }: Props) {
                   src={b.image_url}
                   alt={b.title}
                   fill
-                  sizes="(min-width: 768px) 280px, 50vw"
+                  sizes="(min-width: 640px) 240px, 160px"
                   className="object-cover transition-opacity hover:opacity-90"
                 />
               ) : b.kind === "text" && b.description ? (
@@ -101,7 +130,7 @@ export default function ChannelCard({ channel }: Props) {
             </div>
           ))
         )}
-      </div>
+      </Link>
 
       {/* Hover-revealed actions menu - z-20 keeps it above the card overlay */}
       <div className="pointer-events-none absolute right-3 top-3 z-20 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">

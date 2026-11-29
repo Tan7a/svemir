@@ -1,18 +1,23 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase-client";
 import TopBar from "@/components/TopBar";
 import { type ViewKind, type OrderKind } from "@/components/FilterBar";
 import BlocksView from "@/components/BlocksView";
 import BlocksVibeView from "@/components/BlocksVibeView";
-import ChannelsView from "@/components/ChannelsView";
+import ChannelsView, { type IndexChannel } from "@/components/ChannelsView";
+import HomeView from "@/components/home/HomeView";
+import { loadGarden } from "@/lib/garden";
+import { isHomeSummary } from "@/lib/home";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { compareChannelRecency } from "@/lib/channels";
 import { paperIdsForFacet } from "@/lib/queries";
 import { ITEM_CARD_COLUMNS } from "@/lib/types";
+import { dedupeBlocks, type BlockRow } from "@/lib/dedupe";
 import type {
   Channel,
   ChannelWithBlocks,
-  ChannelTag,
-  BlockWithChannelTags,
   CardItem,
 } from "@/lib/types";
 
@@ -56,13 +61,17 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const view: ViewKind =
     (sp.view && ALLOWED_VIEWS[sp.view]) || "blocks";
-  // Channels default to "alphabetical"; blocks default to "newest". Both
+  // Channels default to "updated" (recently updated first, so channels with
+  // new things surface); blocks default to "newest". Both
   // still honour an explicit ?order= in the URL. Must stay in sync with
   // defaultOrder in components/OrderDropdown.tsx.
   const order: OrderKind =
     (sp.order && ALLOWED_ORDERS[sp.order]) ||
-    (view === "channels" ? "alphabetical" : "newest");
+    (view === "channels" ? "updated" : "newest");
   const q = (sp.q ?? "").trim();
+  // Search moved to its own page (/search) plus the quick panel (/ or Cmd+K).
+  // Old /?q= links and bookmarks keep working.
+  if (q) redirect(`/search?q=${encodeURIComponent(q)}`);
   const facetSlug = (sp.facet ?? "").trim();
 
   // A block filter comes from a sort-dropdown submenu (By type/theme/source →
@@ -88,6 +97,16 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     );
   }
 
+  // Bare "/": the archive summary homepage instead of the Blocks grid.
+  if (isHomeSummary((k) => sp[k as keyof typeof sp])) {
+    return (
+      <>
+        <TopBar hideSearch />
+        <HomeRoute />
+      </>
+    );
+  }
+
   // Counts for the Info column. "estimated" answers from planner statistics
   // instead of scanning the table - exact at small scale, and a decorative
   // stats line (already up to 60s stale from revalidate) tolerates drift.
@@ -96,11 +115,12 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     supabase.from("channels").select("id", { count: "estimated", head: true }),
   ]);
 
+
   return (
     <>
       <TopBar />
       <header className="flex flex-col gap-6 px-5 pt-4 pb-4 sm:flex-row sm:items-start sm:gap-10 sm:px-8">
-        <Link href="/" aria-label="svemir home">
+        <Link href={view === "channels" ? "/?view=channels" : "/?view=blocks"}>
           <h1 className="font-[family-name:var(--font-display)] text-6xl tracking-wider text-neutral-100">
             {view === "channels" ? "Channels" : "Blocks"}
           </h1>
@@ -121,9 +141,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
       </header>
 
       <main>
-        {q ? (
-          <SearchRoute q={q} />
-        ) : facetSlug ? (
+        {facetSlug ? (
           <BlocksRoute order={order} facetSlug={facetSlug} />
         ) : view === "blocks" || blockFilter ? (
           <BlocksRoute order={order} blockFilter={blockFilter} />
@@ -306,7 +324,7 @@ async function BlocksRoute({
             {filterFacet.value}
           </span>
           <span className="text-neutral-500">{blocks.length} paper{blocks.length === 1 ? "" : "s"}</span>
-          <Link href="/" className="ml-auto text-xs text-neutral-400 hover:text-neutral-100">
+          <Link href="/?view=blocks" className="ml-auto text-xs text-neutral-400 hover:text-neutral-100">
             clear ✕
           </Link>
         </div>
@@ -337,7 +355,7 @@ async function BlocksRoute({
             {blocks.length} block{blocks.length === 1 ? "" : "s"}
           </span>
           <Link
-            href="/"
+            href="/?view=blocks"
             className="ml-auto text-xs text-neutral-400 hover:text-neutral-100"
           >
             clear ✕
@@ -355,7 +373,7 @@ async function BlocksRoute({
  * Server component fetching channels + their connected blocks.
  *
  * One request, three aliased embeds of the same connections relation:
- * `covers` carries only the 8 position-ordered cards each strip renders,
+ * `covers` carries only the 8 newest-added cards each strip renders,
  * `meta` the true block count, `latest` the most recent connected_at for
  * the "Recently updated" order. Unlike the previous items(*) nested
  * select, payload no longer grows with total connections - each channel
@@ -363,32 +381,45 @@ async function BlocksRoute({
  */
 async function ChannelsRoute({ order }: { order: OrderKind }) {
   if (!supabase) return null;
-  const client = supabase;
+  const { channels, error } = await loadIndexChannels(supabase, order);
+  if (error) {
+    return (
+      <div className="p-8 text-sm text-red-400">
+        Failed to load channels: {error}
+      </div>
+    );
+  }
+  return <ChannelsView channels={channels} />;
+}
 
+/**
+ * Every channel with its 12 newest-added cover cards, block count, last
+ * activity and nesting info, sorted by `order`. Shared by the Channels view and
+ * the summary homepage.
+ */
+async function loadIndexChannels(
+  client: SupabaseClient,
+  order: OrderKind
+): Promise<{ channels: IndexChannel[]; error: string | null }> {
   const { data: chData, error: chErr } = await client
     .from("channels")
     .select(
       `*,
-       covers:connections(position, items(${ITEM_CARD_COLUMNS})),
+       covers:connections(connected_at, items(${ITEM_CARD_COLUMNS})),
        meta:connections(count),
        latest:connections(connected_at)`
     )
-    .order("position", { referencedTable: "covers", ascending: true })
-    .limit(8, { referencedTable: "covers" })
+    // Newest-added covers: the strip previews what most recently landed.
+    .order("connected_at", { referencedTable: "covers", ascending: false })
+    .limit(12, { referencedTable: "covers" })
     .order("connected_at", { referencedTable: "latest", ascending: false })
     .limit(1, { referencedTable: "latest" })
     .limit(500);
 
-  if (chErr) {
-    return (
-      <div className="p-8 text-sm text-red-400">
-        Failed to load channels: {chErr.message}
-      </div>
-    );
-  }
+  if (chErr) return { channels: [], error: chErr.message };
 
   type ChannelRow = Channel & {
-    covers: { position: number; items: CardItem | CardItem[] | null }[] | null;
+    covers: { connected_at: string | null; items: CardItem | CardItem[] | null }[] | null;
     meta: { count: number }[] | null;
     latest: { connected_at: string | null }[] | null;
   };
@@ -404,7 +435,7 @@ async function ChannelsRoute({ order }: { order: OrderKind }) {
       .filter((it): it is CardItem => !!it);
     return {
       ...rest,
-      blocks, // already position-ordered and capped server-side
+      blocks, // already newest-added first and capped server-side
       block_count: meta?.[0]?.count ?? 0,
       last_connected_at: latest?.[0]?.connected_at ?? null,
     };
@@ -412,55 +443,72 @@ async function ChannelsRoute({ order }: { order: OrderKind }) {
 
   sortChannels(enriched, order);
 
-  return <ChannelsView channels={enriched} />;
-}
-
-/** A raw items row with the embedded channels join. */
-type BlockRow = CardItem & { connections: { channels: unknown }[] | null };
-
-/** Flatten a row's embedded connections into a unique list of channel tags. */
-function channelsFromRow(row: BlockRow): ChannelTag[] {
-  const out: ChannelTag[] = [];
-  const seen = new Set<string>();
-  for (const conn of row.connections ?? []) {
-    const raw = conn.channels;
-    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
-    for (const ch of list as ChannelTag[]) {
-      if (ch?.slug && !seen.has(ch.slug)) {
-        seen.add(ch.slug);
-        out.push({ slug: ch.slug, title: ch.title });
-      }
-    }
+  // Nesting info for the index: how many channels sit inside each one, and the
+  // parent's title for nested ones (shown when a filter surfaces them).
+  const titleById = new Map(enriched.map((c) => [c.id, c.title]));
+  const childCount = new Map<string, number>();
+  for (const c of enriched) {
+    if (c.parent_id) childCount.set(c.parent_id, (childCount.get(c.parent_id) ?? 0) + 1);
   }
-  return out;
+  const channels: IndexChannel[] = enriched.map((c) => ({
+    ...c,
+    child_count: childCount.get(c.id) ?? 0,
+    parent_title: c.parent_id ? titleById.get(c.parent_id) ?? null : null,
+  }));
+  return { channels, error: null };
 }
 
 /**
- * Collapse duplicate item rows that point at the same content. Keyed by url
- * (then image_url, then id), keeping the first occurrence in the current sort
- * order and merging the channel tags of every duplicate onto it.
+ * The bare "/" homepage: a summary of the whole archive (search, what just
+ * landed, recently updated channels, a glimpse of the garden), each section
+ * leading into its part of the site.
  */
-function dedupeBlocks(rows: BlockRow[]): BlockWithChannelTags[] {
-  const byKey = new Map<string, BlockWithChannelTags>();
-  const order: string[] = [];
-  for (const row of rows) {
-    const { connections: _connections, ...item } = row;
-    void _connections;
-    const key = item.url || item.image_url || item.id;
-    const existing = byKey.get(key);
-    const chans = channelsFromRow(row);
-    if (existing) {
-      for (const ch of chans) {
-        if (!existing.channels.some((e) => e.slug === ch.slug)) {
-          existing.channels.push(ch);
-        }
-      }
-    } else {
-      byKey.set(key, { ...(item as CardItem), channels: chans });
-      order.push(key);
-    }
-  }
-  return order.map((k) => byKey.get(k)!);
+/**
+ * Everything the homepage shows, cached for an hour across visitors (the
+ * same 1h rhythm as the site's other pages). The page itself can't be ISR
+ * cached because it reads searchParams, so without this every visit re-ran
+ * the garden + 500-channel queries. Edits still show up straight away:
+ * every mutation calls revalidatePath("/"), which also clears this entry.
+ * Plain JSON in and out, and the anon client (no cookies), as
+ * unstable_cache requires.
+ */
+const loadHomeData = unstable_cache(
+  async () => {
+    if (!supabase) return null;
+    const client = supabase;
+    const [{ data: newest }, chRes, garden] = await Promise.all([
+      client
+        .from("items")
+        .select(`${ITEM_CARD_COLUMNS}, connections(channels(slug, title))`)
+        .order("created_at", { ascending: false })
+        // Plenty of spare rows: duplicate saves are merged below, and the
+        // grid needs a full 24 for four even rows of 6.
+        .limit(48),
+      loadIndexChannels(client, "updated"),
+      loadGarden(client),
+    ]);
+    return {
+      newest: dedupeBlocks((newest ?? []) as BlockRow[]).slice(0, 24),
+      channels: chRes.channels,
+      gardens: garden.gardens,
+      roots: garden.roots,
+    };
+  },
+  ["svemir-home-v1"],
+  { revalidate: 3600, tags: ["home"] }
+);
+
+async function HomeRoute() {
+  const data = await loadHomeData();
+  if (!data) return null;
+  return (
+    <HomeView
+      newest={data.newest}
+      channels={data.channels}
+      gardens={data.gardens}
+      roots={data.roots}
+    />
+  );
 }
 
 /** In-place Fisher-Yates shuffle for the "Random" order. */
@@ -479,7 +527,7 @@ function orderByType(blocks: CardItem[]): void {
 }
 
 /**
- * Order channels in place. The channels view defaults to "alphabetical" (see
+ * Order channels in place. The channels view defaults to "updated" (see
  * the ?order= parsing above); "updated", the switch's fallback branch, reuses
  * the shared most-recently-connected comparator from lib/channels so the home
  * view and the recent-channels picker stay consistent.
@@ -515,146 +563,4 @@ function sortChannels(
       channels.sort(compareChannelRecency);
       break;
   }
-}
-
-/**
- * Server component for the live search view - runs when `?q=` is present and
- * fills the main view with matches (concepts, then channels, then a block grid).
- *
- * Blocks are matched with Postgres full-text search via the `search_blocks` RPC
- * (ranked + stemmed, so "graphs" finds "graph"). If the RPC is unavailable
- * (migration 0006 not yet applied) or returns nothing, we fall back to the
- * legacy `ilike` substring scan so partial-token search still works. Concepts
- * and channels are matched with a simple `ilike` (small tables). `q` is
- * sanitised of the characters that would break a PostgREST `.or()` filter
- * string (`% , ( )`) before interpolation into those fallback queries.
- */
-async function SearchRoute({ q }: { q: string }) {
-  if (!supabase) return null;
-  const client = supabase;
-
-  const safe = q.replace(/[%,()]/g, " ").trim();
-  if (!safe) {
-    return (
-      <div className="px-5 py-16 text-sm text-neutral-500">
-        Type to search your blocks, concepts and channels.
-      </div>
-    );
-  }
-  const pattern = `%${safe}%`;
-
-  // Full-text block search first; fall back to ilike when empty/unavailable.
-  // search_block_cards (0011) returns card columns only; if that RPC isn't
-  // deployed yet, the original search_blocks (0006) keeps ranked FTS working.
-  let blocks: CardItem[] = [];
-  let ftsRes = await client.rpc("search_block_cards", { q: q.trim(), lim: 100 });
-  if (ftsRes.error) {
-    ftsRes = await client.rpc("search_blocks", { q: q.trim(), lim: 100 });
-  }
-  if (!ftsRes.error && Array.isArray(ftsRes.data)) {
-    blocks = ftsRes.data as CardItem[];
-  }
-  if (blocks.length === 0) {
-    const { data } = await client
-      .from("items")
-      // Filtering on body_text while not selecting it is fine in PostgREST.
-      .select(ITEM_CARD_COLUMNS)
-      .or(
-        `title.ilike.${pattern},description.ilike.${pattern},url.ilike.${pattern},source_name.ilike.${pattern},body_text.ilike.${pattern}`
-      )
-      .order("created_at", { ascending: false })
-      .limit(100);
-    blocks = (data ?? []) as unknown as CardItem[];
-  }
-
-  const [conceptsRes, channelsRes] = await Promise.all([
-    client
-      .from("concepts")
-      .select("id, slug, term, block_count")
-      .ilike("term", pattern)
-      .order("block_count", { ascending: false })
-      .limit(12),
-    client
-      .from("channels")
-      .select("id, slug, title, description")
-      .or(`title.ilike.${pattern},description.ilike.${pattern}`)
-      .order("created_at", { ascending: false })
-      .limit(50),
-  ]);
-
-  type ConceptHit = { id: string; slug: string; term: string; block_count: number };
-  const concepts = (conceptsRes.data ?? []) as ConceptHit[];
-  const channels = (channelsRes.data ?? []) as Pick<
-    Channel,
-    "id" | "slug" | "title" | "description"
-  >[];
-  const total = blocks.length + channels.length + concepts.length;
-
-  return (
-    <>
-      <p className="px-5 pt-6 pb-2 text-sm text-neutral-500">
-        {total === 0
-          ? "No results"
-          : `${total} result${total === 1 ? "" : "s"}`}{" "}
-        for <span className="text-neutral-200">“{q}”</span>
-      </p>
-
-      {concepts.length > 0 && (
-        <section className="px-5 pb-8 pt-4">
-          <h2 className="mb-3 text-xs uppercase tracking-wide text-neutral-500">
-            Concepts
-          </h2>
-          <ul className="flex flex-wrap gap-2">
-            {concepts.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/concept/${c.slug}`}
-                  className="inline-flex items-baseline gap-1.5 rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-sm text-neutral-200 hover:border-neutral-600 hover:text-neutral-100"
-                >
-                  {c.term}
-                  <span className="text-xs text-neutral-500">
-                    {c.block_count}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {channels.length > 0 && (
-        <section className="px-5 pb-8 pt-4">
-          <h2 className="mb-3 text-xs uppercase tracking-wide text-neutral-500">
-            Channels
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {channels.map((c) => (
-              <li key={c.id} className="flex items-baseline gap-2">
-                <Link
-                  href={`/channel/${c.slug}`}
-                  className="text-neutral-200 hover:text-neutral-100 hover:underline"
-                >
-                  {c.title}
-                </Link>
-                {c.description && (
-                  <span className="truncate text-xs text-neutral-500">
-                    {c.description}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {blocks.length > 0 && (
-        <section>
-          <h2 className="px-5 pb-3 pt-4 text-xs uppercase tracking-wide text-neutral-500">
-            Blocks
-          </h2>
-          <BlocksView blocks={blocks} />
-        </section>
-      )}
-    </>
-  );
 }

@@ -341,3 +341,25 @@ body {
   border-right: 1px solid rgba(150, 140, 110, 0.2);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 }
+
+/* Search panel progress line (components/search/SearchPalette.tsx): a flat
+   bar sliding across the 1px divider while a request is in flight. No glow. */
+@keyframes search-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.search-progress {
+  animation: search-progress 0.9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-progress {
+    animation: none;
+    left: 0;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

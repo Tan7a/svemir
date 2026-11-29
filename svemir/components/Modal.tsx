@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation";
 
 type Props = {
   children: React.ReactNode;
+  /**
+   * "fixed": open at full height (88vh) straight away and scroll inside, so
+   * the card never grows as the skeleton, then content, then images and
+   * suggested connections arrive. Used by the block popup. "fit" (default):
+   * size to the content, for short popups like a theme's paper list.
+   */
+  size?: "fixed" | "fit";
 };
 
 /**
@@ -16,7 +23,7 @@ type Props = {
  * All three call router.back(), which the Next.js parallel-routes pattern for
  * modals uses to unwind the intercepted segment and reveal the underlying view.
  */
-export default function Modal({ children }: Props) {
+export default function Modal({ children, size = "fit" }: Props) {
   const router = useRouter();
 
   useEffect(() => {
@@ -42,12 +49,14 @@ export default function Modal({ children }: Props) {
         onClick={() => router.back()}
       />
 
-      {/* Popup - centered rounded card, content-sized up to 88vh then scrolls.
-          Wide enough (max-w-6xl) for the block detail's two-column layout with a
-          generous column gap; narrower content just centers within it. */}
+      {/* Popup - centered rounded card, wide enough (max-w-6xl) for the block
+          detail's two-column layout. Appears at once, no grow/zoom animation:
+          "fixed" is full height from the first frame, "fit" sizes to content
+          up to 88vh, then scrolls. */}
       <div
-        className="relative flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-neutral-800 bg-background shadow-panel"
-        style={{ animation: "dialog-in 0.12s ease-out" }}
+        className={`relative flex w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-neutral-800 bg-background shadow-panel ${
+          size === "fixed" ? "h-[88vh]" : "max-h-[88vh]"
+        }`}
       >
         <button
           type="button"

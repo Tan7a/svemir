@@ -5,6 +5,7 @@ import "./globals.css";
 import FloatingAdd from "@/components/FloatingAdd";
 import SignInGate from "@/components/SignInGate";
 import Intro from "@/components/Intro";
+import SearchPalette from "@/components/search/SearchPalette";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -87,6 +88,8 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <SignInGate />
         </Suspense>
+        {/* Quick search panel: / or Cmd+K anywhere, or the TopBar button. */}
+        <SearchPalette />
         {/* First-visit entrance overlay (self-hides once seen; replayable from
             the BrandMark menu). */}
         <Intro />

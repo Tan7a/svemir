@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import type { CardItem, ChannelTag } from "@/lib/types";
 import BlockCard from "./BlockCard";
 import VibeScale from "./VibeScale";
@@ -12,8 +13,11 @@ export type VibeBucket = { term: string; slug: string; blockIds: string[] };
 
 /**
  * The "Vibes" order: an interactive scale over the archive's top concepts.
- * The server passes one bucket per concept (see app/page.tsx); the bottom
- * VibeScale scrubs between them and the grid swaps instantly, client-side.
+ * The server passes one bucket per concept (see app/page.tsx); the VibeScale
+ * pinned under the TopBar scrubs between them and the grid swaps instantly,
+ * client-side. The selected vibe lives in the URL as ?vibe=<slug>, so a
+ * refresh or a shared link lands on the same stop. Within a vibe, blocks are
+ * shown newest first.
  * Blocks outside every top concept simply don't appear here - Vibes is a
  * browsing lens, the other orders remain the full inventory.
  */
@@ -29,12 +33,35 @@ export default function BlocksVibeView({
     [blocks]
   );
 
-  const [index, setIndex] = useState(0);
-  const safeIndex = Math.min(index, Math.max(0, vibes.length - 1));
-  const current = vibes[safeIndex];
-  const shown = current
-    ? current.blockIds.flatMap((id) => byId.get(id) ?? [])
-    : [];
+  // Derived from the URL on every render (no copied state to keep in sync).
+  // Unknown or missing slug falls back to the first stop.
+  const searchParams = useSearchParams();
+  const slug = searchParams.get("vibe");
+  const found = vibes.findIndex((v) => v.slug === slug);
+  const index = found === -1 ? 0 : found;
+  const current = vibes[index];
+
+  const shown = useMemo(() => {
+    if (!current) return [];
+    return current.blockIds
+      .flatMap((id) => byId.get(id) ?? [])
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+  }, [current, byId]);
+
+  function selectVibe(i: number) {
+    const next = vibes[i];
+    if (!next || i === index) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("vibe", next.slug);
+    // Native replaceState instead of router.replace: Next syncs it into
+    // useSearchParams without re-requesting the server page, so dragging
+    // across stops stays instant. Replace (not push) so scrubbing doesn't
+    // flood the Back button with one entry per stop.
+    window.history.replaceState(null, "", `?${params.toString()}`);
+  }
 
   if (blocks.length === 0) {
     return (
@@ -54,19 +81,18 @@ export default function BlocksVibeView({
   }
 
   return (
-    // Extra bottom padding so the last card row clears the floating scale.
-    <div className="px-3 pb-40 sm:px-8">
+    <div className="px-3 pb-12 sm:px-8">
+      <VibeScale
+        vibes={vibes.map((v) => v.term)}
+        index={index}
+        count={shown.length}
+        onChange={selectVibe}
+      />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5 xl:grid-cols-5">
         {shown.map((b) => (
           <BlockCard key={b.id} block={b} />
         ))}
       </div>
-      <VibeScale
-        vibes={vibes.map((v) => v.term)}
-        index={safeIndex}
-        count={shown.length}
-        onChange={setIndex}
-      />
     </div>
   );
 }

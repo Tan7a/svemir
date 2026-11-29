@@ -7,15 +7,21 @@ import Chevron from "./ui/Chevron";
 
 /**
  * Browse control for the Research page (/facets). "By theme" (default) keeps the
- * grouped theme directory; the other orders render the papers themselves as a
+ * overview stats + grouped theme directory; "Table" renders a sortable,
+ * filterable papers table; the other orders render the papers themselves as a
  * block grid, sorted. Writes ?order= and closes on outside-click / Escape -
  * mirrors OrderDropdown's affordance but scoped to /facets (no view/filter
  * machinery).
  */
 const RESEARCH_ORDERS: { value: string; label: string }[] = [
   { value: "themes", label: "By theme" },
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
+  { value: "table", label: "Table" },
+  // "newest"/"oldest" keep their URL values (old links still work) but sort by
+  // when the paper was added to the archive, so the labels say that.
+  { value: "newest", label: "Recently added" },
+  { value: "oldest", label: "First added" },
+  { value: "published-newest", label: "Newest published" },
+  { value: "published-oldest", label: "Oldest published" },
   { value: "alphabetical", label: "Alphabetical" },
   { value: "source", label: "By source" },
 ];

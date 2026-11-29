@@ -7,6 +7,7 @@ import BlocksView from "@/components/BlocksView";
 import ChannelActions from "@/components/ChannelActions";
 import { IconLock } from "@/components/ui/icons";
 import { ITEM_CARD_COLUMNS } from "@/lib/types";
+import { compareNewestAdded, type ChannelBlock } from "@/lib/channel-order";
 import type { CardItem, Channel } from "@/lib/types";
 
 /**
@@ -38,24 +39,24 @@ export default async function AdminChannelPage({
   }
 
   type Row = Channel & {
-    connections: { position: number; items: unknown }[] | null;
+    connections: { connected_at: string | null; items: unknown }[] | null;
   };
   const { data } = await supabaseAdmin
     .from("channels")
-    .select(`*, connections(position, items(${ITEM_CARD_COLUMNS}))`)
+    .select(`*, connections(connected_at, items(${ITEM_CARD_COLUMNS}))`)
     .eq("slug", slug)
     .maybeSingle();
   if (!data) notFound();
 
   const row = data as unknown as Row;
-  const blocks: CardItem[] = (row.connections ?? [])
-    .map((c) => {
-      const it = Array.isArray(c.items) ? c.items[0] : c.items;
-      return { position: c.position, item: it as CardItem | undefined };
+  // Newest-added first, matching the public channel page (lib/channel-order).
+  const blocks: ChannelBlock[] = (row.connections ?? [])
+    .map((c): ChannelBlock | null => {
+      const it = (Array.isArray(c.items) ? c.items[0] : c.items) as CardItem | undefined;
+      return it ? { ...it, connected_at: c.connected_at ?? null } : null;
     })
-    .filter((r): r is { position: number; item: CardItem } => !!r.item)
-    .sort((a, b) => a.position - b.position)
-    .map((r) => r.item);
+    .filter((b): b is ChannelBlock => !!b)
+    .sort(compareNewestAdded);
 
   return (
     <>
@@ -64,7 +65,7 @@ export default async function AdminChannelPage({
         <div>
           <h1 className="flex items-baseline gap-3">
             <Link
-              href="/"
+              href="/?view=channels"
               className="font-[family-name:var(--font-display)] text-3xl tracking-wider text-neutral-500 hover:text-neutral-200"
             >
               svemir
