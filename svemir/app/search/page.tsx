@@ -104,7 +104,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
           />
           {type !== "all" && <input type="hidden" name="type" value={type} />}
           {sort !== "newest" && <input type="hidden" name="sort" value={sort} />}
-          <button type="submit" className="rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-300 hover:border-neutral-600 hover:text-neutral-100">
+          <button type="submit" className="hover:hover-frame rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-300 hover:text-neutral-100">
             Search
           </button>
         </form>
@@ -121,7 +121,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
                     key={t.value}
                     href={href(q, t.value, sort)}
                     aria-current={type === t.value ? "page" : undefined}
-                    className={`shrink-0 rounded-full px-3 py-1 text-sm transition-colors ${
+                    className={`hover:hover-frame shrink-0 rounded-full px-3 py-1 text-sm transition-colors ${
                       type === t.value
                         ? "bg-neutral-800 text-neutral-100"
                         : "text-neutral-400 hover:text-neutral-100"
@@ -139,7 +139,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
                       key={s.value}
                       href={href(q, type, s.value)}
                       aria-current={sort === s.value ? "true" : undefined}
-                      className={`rounded-full px-2.5 py-1 transition-colors ${
+                      className={`hover:hover-frame rounded-full px-2.5 py-1 transition-colors ${
                         sort === s.value ? "text-neutral-100 underline underline-offset-4" : "text-neutral-500 hover:text-neutral-200"
                       }`}
                     >
@@ -188,7 +188,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
                         <li key={k.id}>
                           <Link
                             href={`/concept/${k.slug}`}
-                            className="inline-flex items-baseline gap-1.5 rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-200 transition-colors hover:border-neutral-600 hover:text-neutral-100"
+                            className="hover:hover-frame inline-flex items-baseline gap-1.5 rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-200 transition-colors hover:text-neutral-100"
                           >
                             {k.term}
                             <span className="text-xs text-neutral-500">{k.block_count}</span>
@@ -263,7 +263,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
                 <li key={k.id}>
                   <Link
                     href={href(k.term, "all", sort)}
-                    className="inline-flex items-baseline gap-1.5 rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-300 transition-colors hover:border-neutral-600 hover:text-neutral-100"
+                    className="hover:hover-frame inline-flex items-baseline gap-1.5 rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-300 transition-colors hover:text-neutral-100"
                   >
                     {k.term}
                     <span className="text-xs text-neutral-500">{k.block_count}</span>

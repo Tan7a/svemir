@@ -69,7 +69,7 @@ export default function ConfirmDialog({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl border border-neutral-700 px-3 py-2 text-sm text-neutral-200 transition-colors hover:bg-neutral-900"
+          className="hover:hover-frame rounded-xl border border-neutral-700 px-3 py-2 text-sm text-neutral-200 transition-colors hover:bg-neutral-900"
         >
           {cancelLabel}
         </button>
@@ -77,7 +77,7 @@ export default function ConfirmDialog({
           type="button"
           autoFocus
           onClick={onConfirm}
-          className="flex items-center gap-1.5 rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 transition-colors hover:bg-neutral-50"
+          className="hover:hover-frame hover:outline-offset-2 flex items-center gap-1.5 rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 transition-colors hover:bg-neutral-50"
         >
           {confirmLabel}
           <span aria-hidden className="text-neutral-500">

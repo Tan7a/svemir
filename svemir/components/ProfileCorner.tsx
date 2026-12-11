@@ -45,7 +45,7 @@ export default function ProfileCorner() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Open Tanja's portfolio"
-        className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-neutral-700 bg-neutral-800 text-xs font-semibold text-neutral-200 transition-colors hover:border-neutral-500"
+        className="hover:hover-frame flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-neutral-700 bg-neutral-800 text-xs font-semibold text-neutral-200 transition-colors"
       >
         {avatarOk ? (
           // eslint-disable-next-line @next/next/no-img-element

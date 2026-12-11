@@ -180,6 +180,20 @@ body {
     0 25px 50px -12px var(--shadow-color);
 }
 
+/* The one hover border for everything you can click that has a shape: buttons,
+   tags, blocks, channels and Research items. A crisp 2px white line (dark in
+   the light themes), used as `hover:hover-frame` or `group-hover:hover-frame`.
+   An outline rather than a border, so nothing shifts when it appears; the -1px
+   offset makes it cover an element's own 1px border. Filled light buttons add
+   `hover:outline-offset-2` so the white line stays visible against the fill.
+   Flat, never a glow. Change it here and it changes everywhere. */
+@utility hover-frame {
+  &:where(:not(:disabled)) {
+    outline: 2px solid var(--color-neutral-50);
+    outline-offset: -1px;
+  }
+}
+
 /* Block side-panel slide-in (components/Modal.tsx). */
 @keyframes panel-in {
   from {

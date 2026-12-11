@@ -62,7 +62,7 @@ export default function Modal({ children, size = "fit" }: Props) {
           type="button"
           onClick={() => router.back()}
           aria-label="Close"
-          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
+          className="hover:hover-frame absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
         >
           ×
         </button>

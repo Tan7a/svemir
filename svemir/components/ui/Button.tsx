@@ -7,7 +7,8 @@
  *   icon      - square icon-only button (close ×, "⋯" trigger)
  *
  * Thin pass-through over <button>; colours use `neutral-*` tokens so it
- * retheme automatically. Existing call sites still use inline classes and can
+ * retheme automatically. Every variant gets the shared white `hover-frame`
+ * (app/globals.css) on hover. Existing call sites still use inline classes and can
  * migrate to this incrementally.
  */
 
@@ -15,12 +16,12 @@ type Variant = "primary" | "secondary" | "large" | "icon";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 transition-colors hover:bg-neutral-50 disabled:opacity-60",
+    "hover:hover-frame hover:outline-offset-2 rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 transition-colors hover:bg-neutral-50 disabled:opacity-60",
   secondary:
-    "rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 transition-colors hover:bg-neutral-900 disabled:opacity-50",
+    "hover:hover-frame rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 transition-colors hover:bg-neutral-900 disabled:opacity-50",
   large:
-    "h-[52px] w-56 rounded-xl border border-neutral-700 text-base text-neutral-100 transition-colors hover:bg-neutral-900 disabled:opacity-50",
-  icon: "flex h-7 w-7 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-100",
+    "hover:hover-frame h-[52px] w-56 rounded-xl border border-neutral-700 text-base text-neutral-100 transition-colors hover:bg-neutral-900 disabled:opacity-50",
+  icon: "hover:hover-frame flex h-7 w-7 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-100",
 };
 
 export default function Button({

@@ -232,7 +232,7 @@ export default function PapersTable({ papers }: { papers: ResearchPaper[] }) {
                 type="button"
                 onClick={() => toggleTheme(slug)}
                 aria-label={`Remove theme filter ${t?.value ?? slug}`}
-                className="flex items-center gap-1.5 rounded-full border border-neutral-500 bg-neutral-900 px-2.5 py-1 text-xs text-neutral-100 hover:border-neutral-300"
+                className="hover:hover-frame flex items-center gap-1.5 rounded-full border border-neutral-500 bg-neutral-900 px-2.5 py-1 text-xs text-neutral-100"
               >
                 {t?.value ?? slug}
                 <span aria-hidden className="text-neutral-500">
@@ -284,7 +284,7 @@ export default function PapersTable({ papers }: { papers: ResearchPaper[] }) {
               <tr
                 key={p.id}
                 onClick={(e) => openPaper(e, p.id)}
-                className="cursor-pointer border-b border-neutral-900 align-top transition-colors last:border-b-0 hover:bg-neutral-900"
+                className="cursor-pointer border-b border-neutral-900 align-top transition-colors last:border-b-0 hover:hover-frame hover:-outline-offset-2 hover:bg-neutral-900"
               >
                 <td className="px-3 py-3">
                   <Link
@@ -334,7 +334,7 @@ export default function PapersTable({ papers }: { papers: ResearchPaper[] }) {
                           title={`${FACET_DIMENSION_BY_KEY[t.dimension]?.label ?? t.dimension}: ${
                             on ? "remove from" : "add to"
                           } filter`}
-                          className={`rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
+                          className={`hover:hover-frame rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
                             on
                               ? "border-neutral-400 bg-neutral-800 text-neutral-100"
                               : "border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-neutral-100"
@@ -406,7 +406,7 @@ function ThemePicker({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-900"
+        className="hover:hover-frame flex items-center gap-1.5 rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-900"
       >
         Themes
         {selected.length > 0 && (

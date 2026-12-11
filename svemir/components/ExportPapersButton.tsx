@@ -33,7 +33,7 @@ export default function ExportPapersButton({ facet, concept, label }: Props) {
   return (
     <a
       href={`/api/papers/export${qs ? `?${qs}` : ""}`}
-      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs text-neutral-400 transition-colors hover:text-neutral-100"
+      className="hover:hover-frame inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs text-neutral-400 transition-colors hover:text-neutral-100"
       title="Download these papers as a CSV table"
     >
       <IconDownload size={13} />

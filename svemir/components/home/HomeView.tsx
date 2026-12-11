@@ -64,7 +64,7 @@ function ChannelsCard({ channels }: { channels: IndexChannel[] }) {
           <li key={c.id}>
             <HoverLink
               href={`/channel/${c.slug}`}
-              className="flex items-center gap-4 rounded-2xl px-3 py-2.5 transition-colors hover:bg-neutral-900"
+              className="flex items-center gap-4 rounded-2xl px-3 py-2.5 transition-colors hover:hover-frame hover:bg-neutral-900"
             >
               <span className="flex w-36 shrink-0 flex-col sm:w-52">
                 <span className="truncate text-base font-medium text-neutral-100">{c.title}</span>

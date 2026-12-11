@@ -353,7 +353,7 @@ export default function ManageList({
           />
           <button
             type="submit"
-            className="rounded-xl bg-neutral-100 px-3 py-2 text-sm text-neutral-900"
+            className="hover:hover-frame hover:outline-offset-2 rounded-xl bg-neutral-100 px-3 py-2 text-sm text-neutral-900"
           >
             Search
           </button>
@@ -374,7 +374,7 @@ export default function ManageList({
           type="button"
           onClick={handleScrapeMissing}
           disabled={scraping || backfilling || refetching}
-          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm hover:bg-neutral-800 disabled:opacity-50"
+          className="hover:hover-frame rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm hover:bg-neutral-800 disabled:opacity-50"
           title="Fetch missing image/description for up to 10 items on this page"
         >
           {scraping ? "Scraping…" : "Scrape missing (10)"}
@@ -383,7 +383,7 @@ export default function ManageList({
           type="button"
           onClick={handleBackfillAll}
           disabled={scraping || backfilling || indexing || refetching}
-          className="rounded-xl border border-neutral-100 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 hover:bg-neutral-50 disabled:opacity-50"
+          className="hover:hover-frame hover:outline-offset-2 rounded-xl border border-neutral-100 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 hover:bg-neutral-50 disabled:opacity-50"
           title="Scrape image/description for ALL items in the archive that are missing them"
         >
           {backfilling
@@ -398,7 +398,7 @@ export default function ManageList({
           type="button"
           onClick={handleRefetchCovers}
           disabled={scraping || backfilling || indexing || refetching}
-          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm hover:bg-neutral-800 disabled:opacity-50"
+          className="hover:hover-frame rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm hover:bg-neutral-800 disabled:opacity-50"
           title="Replace old screenshot covers with each page's own og:image"
         >
           {refetching
@@ -413,7 +413,7 @@ export default function ManageList({
           type="button"
           onClick={() => handleExtractConcepts(false)}
           disabled={scraping || backfilling || indexing || refetching}
-          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm hover:bg-neutral-800 disabled:opacity-50"
+          className="hover:hover-frame rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm hover:bg-neutral-800 disabled:opacity-50"
           title="Extract concepts/terms (locally, no AI) for every block not yet indexed"
         >
           {indexing
@@ -462,7 +462,7 @@ export default function ManageList({
             type="button"
             onClick={handleBulkDelete}
             disabled={busy === "bulk"}
-            className="rounded-xl bg-red-500 px-3 py-1 text-xs font-medium text-white hover:bg-red-600 disabled:opacity-50"
+            className="hover:hover-frame rounded-xl bg-red-500 px-3 py-1 text-xs font-medium text-white hover:bg-red-600 disabled:opacity-50"
           >
             {busy === "bulk" ? "Deleting…" : "Delete"}
           </button>
@@ -570,7 +570,7 @@ export default function ManageList({
                                 key={cat}
                                 type="button"
                                 onClick={() => toggleEditCategory(cat)}
-                                className={`px-2 py-0.5 rounded-full text-[10px] border ${
+                                className={`hover:hover-frame px-2 py-0.5 rounded-full text-[10px] border ${
                                   active
                                     ? "bg-neutral-100 text-neutral-900 border-neutral-100"
                                     : "bg-neutral-900 text-neutral-400 border-neutral-700"
@@ -619,7 +619,7 @@ export default function ManageList({
                                   key={s}
                                   type="button"
                                   onClick={() => addTagChip(s)}
-                                  className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400 hover:bg-neutral-700"
+                                  className="hover:hover-frame rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400 hover:bg-neutral-700"
                                 >
                                   + {s}
                                 </button>
@@ -675,14 +675,14 @@ export default function ManageList({
                           type="button"
                           onClick={saveEdit}
                           disabled={busy === item.id}
-                          className="rounded-xl bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-900 disabled:opacity-50"
+                          className="hover:hover-frame hover:outline-offset-2 rounded-xl bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-900 disabled:opacity-50"
                         >
                           {busy === item.id ? "…" : "Save"}
                         </button>
                         <button
                           type="button"
                           onClick={cancelEdit}
-                          className="rounded-xl border border-neutral-700 px-2.5 py-1 text-xs"
+                          className="hover:hover-frame rounded-xl border border-neutral-700 px-2.5 py-1 text-xs"
                         >
                           Cancel
                         </button>
@@ -692,7 +692,7 @@ export default function ManageList({
                         <button
                           type="button"
                           onClick={() => startEdit(item)}
-                          className="rounded-xl border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs hover:bg-neutral-800"
+                          className="hover:hover-frame rounded-xl border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs hover:bg-neutral-800"
                         >
                           Edit
                         </button>
@@ -700,7 +700,7 @@ export default function ManageList({
                           type="button"
                           onClick={() => handleDelete(item.id)}
                           disabled={busy === item.id}
-                          className="rounded-xl border border-red-900 bg-transparent px-2.5 py-1 text-xs text-red-400 hover:bg-red-950 disabled:opacity-50"
+                          className="hover:hover-frame rounded-xl border border-red-900 bg-transparent px-2.5 py-1 text-xs text-red-400 hover:bg-red-950 disabled:opacity-50"
                         >
                           {busy === item.id ? "…" : "Delete"}
                         </button>
@@ -720,7 +720,7 @@ export default function ManageList({
             type="button"
             disabled={page <= 1}
             onClick={() => go(page - 1)}
-            className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm disabled:opacity-50"
+            className="hover:hover-frame rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm disabled:opacity-50"
           >
             ← Prev
           </button>
@@ -731,7 +731,7 @@ export default function ManageList({
             type="button"
             disabled={page >= totalPages}
             onClick={() => go(page + 1)}
-            className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm disabled:opacity-50"
+            className="hover:hover-frame rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm disabled:opacity-50"
           >
             Next →
           </button>

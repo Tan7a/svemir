@@ -14,7 +14,7 @@ export default function HomeSearchField() {
       type="button"
       onClick={() => openSearch()}
       aria-label="Search svemir"
-      className="group flex h-14 w-0 min-w-full items-center gap-3 rounded-full border border-neutral-800 px-5 text-left text-[17px] text-neutral-500 transition-colors hover:border-neutral-600 hover:text-neutral-300"
+      className="hover:hover-frame group flex h-14 w-0 min-w-full items-center gap-3 rounded-full border border-neutral-800 px-5 text-left text-[17px] text-neutral-500 transition-colors hover:text-neutral-300"
     >
       <IconSearch size={20} className="shrink-0" />
       <span className="flex-1 truncate">What are you curious about today?</span>

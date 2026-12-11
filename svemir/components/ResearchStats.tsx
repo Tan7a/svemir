@@ -89,7 +89,7 @@ export default function ResearchStatsView({ stats }: { stats: ResearchStats }) {
             {stats.topPairs.map((p) => (
               <li
                 key={`${p.a.slug}|${p.b.slug}`}
-                className="rounded-lg px-2 py-1.5"
+                className="rounded-lg px-2 py-1.5 transition-colors hover:hover-frame hover:bg-neutral-900"
               >
                 <div className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
                   <ThemeLink theme={p.a} />
@@ -176,15 +176,14 @@ function BarRow({
       <Bar count={count} max={max} unit="papers" />
     </>
   );
+  const row =
+    "block rounded-lg px-2 py-1.5 transition-colors hover:hover-frame hover:bg-neutral-900";
   return href ? (
-    <Link
-      href={href}
-      className="block rounded-lg px-2 py-1.5 transition-colors hover:bg-neutral-900"
-    >
+    <Link href={href} className={row}>
       {body}
     </Link>
   ) : (
-    <div className="px-2 py-1.5">{body}</div>
+    <div className={row}>{body}</div>
   );
 }
 

@@ -77,7 +77,7 @@ export default function MobileNav() {
         aria-label="Menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center rounded-xl px-2 py-1 text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100"
+        className="hover:hover-frame flex items-center rounded-xl px-2 py-1 text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100"
       >
         {open ? <IconClose size={20} /> : <IconMenu size={20} />}
       </button>

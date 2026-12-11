@@ -160,7 +160,7 @@ async function ThemesDirectory() {
               <Link
                 key={f.slug}
                 href={`/facet/${f.slug}`}
-                className="rounded-full border border-neutral-700 px-4 py-2 text-[15px] text-neutral-100 transition-colors hover:border-neutral-100 hover:bg-neutral-900"
+                className="rounded-full border border-neutral-700 px-4 py-2 text-[15px] text-neutral-100 transition-colors hover:hover-frame hover:bg-neutral-900"
               >
                 {f.value}
                 <span className="ml-2 text-neutral-500">{f.paper_count}</span>

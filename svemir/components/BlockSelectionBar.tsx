@@ -123,7 +123,7 @@ export default function BlockSelectionBar({ selected, onClear }: Props) {
   }
 
   const iconBtn =
-    "flex h-9 w-9 items-center justify-center rounded-xl text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-neutral-50 disabled:opacity-40";
+    "hover:hover-frame flex h-9 w-9 items-center justify-center rounded-xl text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-neutral-50 disabled:opacity-40";
 
   return (
     <div className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2">
@@ -156,7 +156,7 @@ export default function BlockSelectionBar({ selected, onClear }: Props) {
                   type="button"
                   onClick={() => addToChannel(s)}
                   disabled={busy}
-                  className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 hover:bg-neutral-700 disabled:opacity-50"
+                  className="hover:hover-frame rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 hover:bg-neutral-700 disabled:opacity-50"
                 >
                   {s}
                 </button>
@@ -179,7 +179,7 @@ export default function BlockSelectionBar({ selected, onClear }: Props) {
         <button
           type="button"
           onClick={onClear}
-          className="rounded-xl px-2 py-1 text-xs text-neutral-400 transition-colors hover:text-neutral-100"
+          className="hover:hover-frame rounded-xl px-2 py-1 text-xs text-neutral-400 transition-colors hover:text-neutral-100"
         >
           Clear
         </button>
@@ -212,7 +212,7 @@ export default function BlockSelectionBar({ selected, onClear }: Props) {
           title="Delete"
           onClick={() => setConfirmOpen(true)}
           disabled={busy}
-          className="flex h-9 w-9 items-center justify-center rounded-xl text-red-400 transition-colors hover:bg-red-950/60 hover:text-red-300 disabled:opacity-40"
+          className="hover:hover-frame flex h-9 w-9 items-center justify-center rounded-xl text-red-400 transition-colors hover:bg-red-950/60 hover:text-red-300 disabled:opacity-40"
         >
           <IconTrash />
         </button>

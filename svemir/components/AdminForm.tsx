@@ -404,7 +404,7 @@ export default function AdminForm() {
               key={k}
               type="button"
               onClick={() => setKind(k)}
-              className={`flex-1 rounded px-3 py-1.5 capitalize transition-colors ${
+              className={`hover:hover-frame flex-1 rounded px-3 py-1.5 capitalize transition-colors ${
                 active
                   ? "bg-neutral-100 text-neutral-900"
                   : "text-neutral-400 hover:text-neutral-100"
@@ -433,7 +433,7 @@ export default function AdminForm() {
               type="button"
               onClick={() => url && scrapeUrl(url)}
               disabled={status.kind === "scraping"}
-              className="shrink-0 rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800 disabled:opacity-60"
+              className="hover:hover-frame shrink-0 rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800 disabled:opacity-60"
               title="Re-fetch metadata"
             >
               {status.kind === "scraping" ? "Fetching…" : "↻"}
@@ -483,7 +483,7 @@ export default function AdminForm() {
               <button
                 type="button"
                 onClick={() => setImageUrl("")}
-                className="shrink-0 rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800"
+                className="hover:hover-frame shrink-0 rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-800"
               >
                 Clear
               </button>
@@ -536,7 +536,7 @@ export default function AdminForm() {
           type="button"
           onClick={handleSave}
           disabled={status.kind === "saving"}
-          className="rounded-xl bg-neutral-100 px-5 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"
+          className="hover:hover-frame hover:outline-offset-2 rounded-xl bg-neutral-100 px-5 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"
         >
           {status.kind === "saving"
             ? "Saving…"
