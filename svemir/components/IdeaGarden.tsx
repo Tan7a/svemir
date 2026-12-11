@@ -1726,8 +1726,12 @@ export default function IdeaGarden({
     // reads a stable value however often it's called within that frame.
     const timer = new THREE.Timer();
     let raf = 0;
+    // Draw only while the scene is on screen. On the homepage it sits above
+    // everything else, and drawing a whole 3D garden behind your back 60 times
+    // a second made scrolling the rest of the page stutter.
+    let onScreen = true;
     const animate = () => {
-      raf = requestAnimationFrame(animate);
+      raf = onScreen ? requestAnimationFrame(animate) : 0;
       timer.update();
       const time = timer.getElapsed();
       frameTime = time; // so the pointer handlers can read this clock
@@ -1745,6 +1749,11 @@ export default function IdeaGarden({
       renderer.render(scene, camera);
     };
     animate();
+    const screenWatch = new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      if (onScreen && !raf) animate();
+    });
+    screenWatch.observe(mount);
 
     // ── teardown (StrictMode-safe, no leaks) ──────────────────────────────────────
     return () => {
@@ -1752,6 +1761,7 @@ export default function IdeaGarden({
       cancelAnimationFrame(raf);
       if (roRaf) cancelAnimationFrame(roRaf);
       ro.disconnect();
+      screenWatch.disconnect();
       renderer.domElement.removeEventListener("pointermove", onMove);
       renderer.domElement.removeEventListener("pointerleave", onLeave);
       renderer.domElement.removeEventListener("pointerdown", onDown);

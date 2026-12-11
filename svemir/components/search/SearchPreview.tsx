@@ -1,4 +1,5 @@
 import Image from "next/image";
+import BlockImage from "@/components/BlockImage";
 import type { ChannelHit, ConceptHit, SearchBlock } from "@/lib/search";
 import { shortDate, sourceLabel } from "@/lib/format";
 import { toPlain } from "@/lib/highlight";
@@ -118,7 +119,7 @@ export default function SearchPreview({
           <div className="grid grid-cols-2 gap-2">
             {covers.map((c) => (
               <span key={c.id} className="relative aspect-square overflow-hidden rounded-xl bg-neutral-900">
-                <Image src={c.image_url!} alt="" fill sizes="200px" className="object-cover" />
+                <BlockImage src={c.image_url!} alt="" sizes="200px" className="object-cover" />
               </span>
             ))}
           </div>

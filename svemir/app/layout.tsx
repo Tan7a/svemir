@@ -4,6 +4,7 @@ import { Inter, Bebas_Neue, Caveat } from "next/font/google";
 import "./globals.css";
 import FloatingAdd from "@/components/FloatingAdd";
 import SignInGate from "@/components/SignInGate";
+import RefreshOnReturn from "@/components/RefreshOnReturn";
 import Intro from "@/components/Intro";
 import SearchPalette from "@/components/search/SearchPalette";
 
@@ -90,6 +91,8 @@ export default function RootLayout({
         </Suspense>
         {/* Quick search panel: / or Cmd+K anywhere, or the TopBar button. */}
         <SearchPalette />
+        {/* Owner-only: shows blocks saved elsewhere when you return to the tab. */}
+        <RefreshOnReturn />
         {/* First-visit entrance overlay (self-hides once seen; replayable from
             the BrandMark menu). */}
         <Intro />

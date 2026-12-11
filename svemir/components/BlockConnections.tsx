@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import BlockImage from "./BlockImage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { connectBlocks, disconnectBlocks } from "@/app/admin/actions";
@@ -64,10 +64,9 @@ function ConnCard({
       >
         <div className="relative aspect-[4/3] w-full">
           {block.image_url ? (
-            <Image
+            <BlockImage
               src={block.image_url}
               alt=""
-              fill
               sizes="(min-width: 640px) 200px, 45vw"
               className="object-cover"
             />

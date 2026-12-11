@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import type { CardItem, ChannelTag } from "@/lib/types";
 import BlockCard from "./BlockCard";
+import { useProgressiveBlocks } from "@/lib/use-progressive-blocks";
 import VibeScale from "./VibeScale";
 
 type VibeBlock = CardItem & { channels?: ChannelTag[] };
@@ -88,11 +89,22 @@ export default function BlocksVibeView({
         count={shown.length}
         onChange={selectVibe}
       />
+      {/* key: a new vibe starts again from its first cards. */}
+      <VibeGrid key={current.slug} blocks={shown} />
+    </div>
+  );
+}
+
+function VibeGrid({ blocks }: { blocks: VibeBlock[] }) {
+  const { shown, more } = useProgressiveBlocks(blocks);
+  return (
+    <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5 xl:grid-cols-5">
         {shown.map((b) => (
           <BlockCard key={b.id} block={b} />
         ))}
       </div>
-    </div>
+      {more}
+    </>
   );
 }

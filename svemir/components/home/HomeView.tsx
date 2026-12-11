@@ -1,8 +1,9 @@
 import Link from "next/link";
-import Image from "next/image";
 import type { BlockWithChannelTags, CardItem } from "@/lib/types";
 import type { IndexChannel } from "@/components/ChannelsView";
 import type { GardenChannel, GardenRoot } from "@/components/IdeaGarden";
+import BlockImage from "@/components/BlockImage";
+import HoverLink from "@/components/HoverLink";
 import BlockCard from "@/components/BlockCard";
 import { shortDate } from "@/lib/format";
 import HomeSearchField from "./HomeSearchField";
@@ -41,7 +42,7 @@ function Thumb({ block }: { block: CardItem }) {
   if (block.image_url) {
     return (
       <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-neutral-900">
-        <Image src={block.image_url} alt="" fill sizes="44px" className="object-cover" />
+        <BlockImage src={block.image_url} alt="" sizes="44px" className="object-cover" />
       </span>
     );
   }
@@ -61,7 +62,7 @@ function ChannelsCard({ channels }: { channels: IndexChannel[] }) {
       <ul className="-mx-3 grid gap-x-8 gap-y-1 lg:grid-cols-2">
         {channels.map((c) => (
           <li key={c.id}>
-            <Link
+            <HoverLink
               href={`/channel/${c.slug}`}
               className="flex items-center gap-4 rounded-2xl px-3 py-2.5 transition-colors hover:bg-neutral-900"
             >
@@ -78,7 +79,7 @@ function ChannelsCard({ channels }: { channels: IndexChannel[] }) {
                   <Thumb key={b.id} block={b} />
                 ))}
               </span>
-            </Link>
+            </HoverLink>
           </li>
         ))}
       </ul>

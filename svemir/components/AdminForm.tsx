@@ -7,6 +7,7 @@ import {
   suggestChannelsAction,
 } from "@/app/admin/actions";
 import ChannelPicker from "@/components/ChannelPicker";
+import { uploadImageFile } from "@/lib/upload-client";
 import type { Suggestion } from "@/lib/suggest";
 import type { RecentChannel } from "@/lib/channels";
 
@@ -127,19 +128,9 @@ export default function AdminForm() {
   async function uploadImageBlob(blob: Blob): Promise<string | null> {
     setStatus({ kind: "uploading" });
     try {
-      const fd = new FormData();
-      fd.append("file", blob, "screenshot.png");
-      const res = await fetch("/api/upload-image", {
-        method: "POST",
-        body: fd,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatus({ kind: "error", message: data.error ?? "Upload failed" });
-        return null;
-      }
+      const url = await uploadImageFile(blob);
       setStatus({ kind: "idle" });
-      return data.url as string;
+      return url;
     } catch (e) {
       setStatus({
         kind: "error",

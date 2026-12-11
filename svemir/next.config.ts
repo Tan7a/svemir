@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  // sharp loads its image engine (libvips) from a separate native file that
+  // Next's build tracing doesn't notice, so Vercel shipped the code without it
+  // and every upload crashed. Ship sharp's native packages explicitly. "/*" =
+  // every route, because the server actions that make thumbnails can run from
+  // any page.
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/@img/**/*"],
+  },
   images: {
     // Do NOT use Vercel's metered Image Optimization service (5k transforms/mo
     // on the free tier). We optimize uploaded screenshots ourselves at upload

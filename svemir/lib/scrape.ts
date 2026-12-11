@@ -15,7 +15,7 @@ export type ScrapedMetadata = {
  * Basic Auth, but this keeps an authenticated mistake (or a future un-gated
  * caller) from reaching cloud metadata endpoints, localhost, or the LAN.
  */
-function assertSafeUrl(raw: string): void {
+export function assertSafeUrl(raw: string): void {
   let u: URL;
   try {
     u = new URL(raw);

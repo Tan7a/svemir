@@ -1,6 +1,6 @@
-import Link from "next/link";
-import Image from "next/image";
 import type { ChannelWithBlocks } from "@/lib/types";
+import BlockImage from "./BlockImage";
+import HoverLink from "./HoverLink";
 import ChannelActions from "./ChannelActions";
 import EditableTitle from "./EditableTitle";
 import { renameChannel } from "@/app/admin/actions";
@@ -14,6 +14,8 @@ type Props = {
     /** Parent's title, when this is a nested channel surfaced by a filter. */
     parent_title?: string | null;
   };
+  /** Near the top of the page, so don't wait to load its images. */
+  eager?: boolean;
 };
 
 const MAX_THUMBS = 8;
@@ -23,7 +25,7 @@ const MAX_THUMBS = 8;
  * full-width strip of real block thumbnails (newest added first) fills the
  * space below (no empty placeholder cells). The "…" actions menu appears in the top-right on hover.
  */
-export default function ChannelCard({ channel }: Props) {
+export default function ChannelCard({ channel, eager = false }: Props) {
   const thumbs = channel.blocks.slice(0, MAX_THUMBS);
   const count = channel.block_count;
 
@@ -44,7 +46,7 @@ export default function ChannelCard({ channel }: Props) {
     <div className="group relative flex flex-col rounded-[34px] border border-neutral-800 transition-colors hover:border-neutral-100">
       {/* Top-left - title + meta. The after:inset-0 overlay makes the whole card
           a link to the channel (stretched-link). */}
-      <Link
+      <HoverLink
         href={`/channel/${channel.slug}`}
         className="flex flex-col items-start gap-1 px-6 pb-4 pt-6 text-left after:absolute after:inset-0 after:content-['']"
       >
@@ -74,13 +76,13 @@ export default function ChannelCard({ channel }: Props) {
             {channel.description}
           </span>
         )}
-      </Link>
+      </HoverLink>
 
       {/* Below - full-width strip of real thumbnails. It's its own link to the
           channel (sitting above the stretched-link overlay) so it can scroll
           sideways on touch screens instead of being cut off. Hidden from
           assistive tech and the tab order: the title link already covers it. */}
-      <Link
+      <HoverLink
         href={`/channel/${channel.slug}`}
         tabIndex={-1}
         aria-hidden
@@ -111,10 +113,10 @@ export default function ChannelCard({ channel }: Props) {
                   )}
                 </div>
               ) : b.image_url ? (
-                <Image
+                <BlockImage
                   src={b.image_url}
                   alt={b.title}
-                  fill
+                  eager={eager}
                   sizes="(min-width: 640px) 240px, 160px"
                   className="object-cover transition-opacity hover:opacity-90"
                 />
@@ -130,7 +132,7 @@ export default function ChannelCard({ channel }: Props) {
             </div>
           ))
         )}
-      </Link>
+      </HoverLink>
 
       {/* Hover-revealed actions menu - z-20 keeps it above the card overlay */}
       <div className="pointer-events-none absolute right-3 top-3 z-20 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
 import type { CardItem, ChannelTag } from "@/lib/types";
+import BlockImage from "./BlockImage";
+import HoverLink from "./HoverLink";
 import SelectionCircle from "./ui/SelectionCircle";
 import ChannelChip from "./ui/ChannelChip";
 import { IconExternal } from "./ui/icons";
@@ -17,6 +17,8 @@ type Props = {
   selectionActive?: boolean;
   /** Provided by the selectable grid; its presence turns the circle on. */
   onToggleSelect?: (id: string) => void;
+  /** Visible as soon as the page opens, so don't wait to load the image. */
+  eager?: boolean;
 };
 
 /**
@@ -63,6 +65,7 @@ export default function BlockCard({
   selected = false,
   selectionActive = false,
   onToggleSelect,
+  eager = false,
 }: Props) {
   const source = sourceLabel(block);
   const channels = block.channels ?? [];
@@ -74,7 +77,7 @@ export default function BlockCard({
 
   return (
     <div className="group relative">
-      <Link
+      <HoverLink
         href={`/block/${block.id}`}
         className="relative block"
         // Soft client-side navigation triggers the @modal interceptor; a
@@ -113,10 +116,10 @@ export default function BlockCard({
               )}
             </div>
           ) : block.image_url ? (
-            <Image
+            <BlockImage
               src={block.image_url}
               alt={block.title}
-              fill
+              eager={eager}
               sizes="(min-width: 1280px) 18vw, (min-width: 768px) 24vw, 48vw"
               className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             />
@@ -148,7 +151,7 @@ export default function BlockCard({
             </div>
           )}
         </div>
-      </Link>
+      </HoverLink>
 
       {/* Open the original in a new tab, bottom-right of the square on hover.
           Like the tags and selection circle it's a SIBLING of the card link
@@ -163,7 +166,7 @@ export default function BlockCard({
             rel="noopener noreferrer"
             aria-label="Open the original in a new tab"
             title="Open in new tab"
-            className="pointer-events-auto absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100"
+            className="pointer-events-auto absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/70 text-white opacity-0 transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100"
           >
             <IconExternal size={14} />
           </a>

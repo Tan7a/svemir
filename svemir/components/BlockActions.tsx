@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthed } from "@/lib/use-authed";
+import { uploadImageFile } from "@/lib/upload-client";
 import {
   addChannelToBlock,
   deleteItem,
@@ -208,18 +209,8 @@ export default function BlockActions({
     setBusy(true);
     setToast(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload-image", {
-        method: "POST",
-        body: fd,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setToast({ kind: "error", message: data.error ?? "Upload failed" });
-        return;
-      }
-      const result = await updateBlockImage(blockId, data.url);
+      const imageUrl = await uploadImageFile(file);
+      const result = await updateBlockImage(blockId, imageUrl);
       if (!result.success) {
         setToast({ kind: "error", message: result.error });
         return;

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HoverLink from "@/components/HoverLink";
 
 /**
  * Interactive channel chip - the small-caps pill that links to a channel page.
@@ -16,11 +16,11 @@ export default function ChannelChip({
   className?: string;
 }) {
   return (
-    <Link
+    <HoverLink
       href={`/channel/${slug}`}
       className={`inline-flex items-center rounded-full border border-neutral-800 bg-neutral-900 px-2 py-1 text-[9px] font-medium uppercase tracking-wide text-neutral-400 transition-colors hover:border-neutral-600 hover:text-neutral-100 ${className}`}
     >
       {title}
-    </Link>
+    </HoverLink>
   );
 }

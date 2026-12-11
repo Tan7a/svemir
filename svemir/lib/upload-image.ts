@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { supabaseAdmin } from "@/lib/supabase-server";
 
 // Shared by /api/upload-image (admin UI) and /api/v1/upload-image (extension).
@@ -56,6 +55,11 @@ async function optimize(
     return { data: buffer, contentType: "image/gif", ext: "gif" };
   }
   try {
+    // Imported here, not at the top of the file: sharp is a native module, and
+    // if the server can't load it a top-level import crashes the whole route
+    // before any code runs. Inside the try, a load failure just means the
+    // original bytes get stored instead.
+    const { default: sharp } = await import("sharp");
     const webp = await sharp(buffer)
       .rotate() // honour EXIF orientation before metadata is dropped
       .resize({
@@ -67,7 +71,8 @@ async function optimize(
       .webp({ quality: 80 })
       .toBuffer();
     return { data: webp, contentType: "image/webp", ext: "webp" };
-  } catch {
+  } catch (err) {
+    console.error("image optimization failed, storing the original:", err);
     const ext = mimeType.split("/")[1] || "png";
     return { data: buffer, contentType: mimeType, ext };
   }
