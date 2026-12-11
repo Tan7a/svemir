@@ -789,7 +789,7 @@ export default function DesignSystemCatalogue() {
             <Spec
               id="a-button"
               name="Button"
-              usage="variant: primary | secondary | icon"
+              usage="variant: primary | secondary | large | icon"
               recipe='<Button variant="primary">Save</Button>'
             >
               <Button variant="primary">Save</Button>
@@ -797,6 +797,7 @@ export default function DesignSystemCatalogue() {
               <Button variant="secondary" disabled>
                 Disabled
               </Button>
+              <Button variant="large">See more</Button>
               <Button variant="icon" aria-label="Close">
                 ×
               </Button>
