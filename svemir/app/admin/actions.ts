@@ -8,6 +8,8 @@ import {
   detectSourceType,
   type ParsedBookmark,
 } from "@/lib/bookmarks-parser";
+import { revalidateHome } from "@/lib/revalidate";
+import { queueThumb } from "@/lib/thumbs";
 import { scrapeOpenGraph } from "@/lib/scrape";
 import {
   ensureChannelId,
@@ -239,7 +241,7 @@ export async function bulkImportBookmarks(
     inserted += insertedRows?.length ?? 0;
   }
 
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   revalidatePath("/admin/manage");
 
@@ -261,7 +263,7 @@ export async function deleteItem(
   }
   const { error } = await supabaseAdmin.from("items").delete().eq("id", id);
   if (error) return { success: false, error: error.message };
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   revalidatePath("/admin/manage");
   return { success: true };
@@ -282,7 +284,7 @@ export async function bulkDeleteItems(
     .delete({ count: "exact" })
     .in("id", ids);
   if (error) return { success: false, error: error.message };
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   revalidatePath("/admin/manage");
   return { success: true, count: count ?? ids.length };
@@ -316,7 +318,7 @@ export async function setChannelParent(
     .update({ parent_id: parentId })
     .eq("id", childId);
   if (error) return { success: false, error: error.message };
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   return { success: true };
 }
@@ -338,7 +340,7 @@ export async function removeChannelParent(
     .update({ parent_id: null })
     .eq("id", childId);
   if (error) return { success: false, error: error.message };
-  revalidatePath("/");
+  revalidateHome();
   return { success: true };
 }
 
@@ -366,7 +368,8 @@ export async function updateBlockImage(
     .update({ image_url: trimmed })
     .eq("id", blockId);
   if (error) return { success: false, error: error.message };
-  revalidatePath("/");
+  queueThumb(trimmed);
+  revalidateHome();
   revalidatePath(`/block/${blockId}`);
   revalidatePath("/admin/manage");
   return { success: true };
@@ -395,7 +398,7 @@ export async function renameBlock(
     .update({ title: trimmed })
     .eq("id", blockId);
   if (error) return { success: false, error: error.message };
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   revalidatePath(`/block/${blockId}`);
   revalidatePath("/admin/manage");
@@ -422,7 +425,7 @@ export async function updateBlockDescription(
     .update({ description: trimmed || null })
     .eq("id", blockId);
   if (error) return { success: false, error: error.message };
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath(`/block/${blockId}`);
   revalidatePath("/admin/manage");
   return { success: true };
@@ -454,7 +457,7 @@ export async function renameChannel(
     .select("slug")
     .single();
   if (error) return { success: false, error: error.message };
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   if (data?.slug) revalidatePath(`/channel/${data.slug}`);
   return { success: true };
@@ -490,7 +493,7 @@ export async function addChannelToBlock(
   // Connecting can flip the block public (private-only -> has a public
   // channel) or keep it private; keep the concept tables in step.
   await syncBlockConceptPrivacy(client, blockId);
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   revalidatePath(`/block/${blockId}`);
   return { success: true };
@@ -519,7 +522,7 @@ export async function removeChannelFromBlock(
   // Removing a public channel may leave the block private-only; sync scrubs
   // its concept rows in that case.
   await syncBlockConceptPrivacy(supabaseAdmin, blockId);
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   revalidatePath(`/block/${blockId}`);
   return { success: true };
@@ -587,7 +590,7 @@ export async function updateItemChannelsAndCategories(
   // The full channel set just changed; reconcile the block's privacy state.
   await syncBlockConceptPrivacy(client, blockId);
 
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   revalidatePath(`/block/${blockId}`);
   revalidatePath("/admin/manage");
@@ -655,6 +658,7 @@ export async function scrapeMissingMetadata(
         if (updateErr) {
           return { id, scraped: false } as const;
         }
+        queueThumb(updates.image_url as string);
         return { id, scraped: true } as const;
       } catch {
         return { id, scraped: false } as const;
@@ -678,7 +682,7 @@ export async function scrapeMissingMetadata(
     .gt("id", lastId);
 
   if (scraped > 0) {
-    revalidatePath("/");
+    revalidateHome();
     revalidatePath("/admin/manage");
   }
 
@@ -753,6 +757,7 @@ export async function refetchScreenshotCovers(
           .update({ image_url: meta.image })
           .eq("id", id);
         if (updateErr) return { id, scraped: false } as const;
+        queueThumb(meta.image);
         return { id, scraped: true } as const;
       } catch {
         return { id, scraped: false } as const;
@@ -778,7 +783,7 @@ export async function refetchScreenshotCovers(
     .gt("id", lastId);
 
   if (scraped > 0) {
-    revalidatePath("/");
+    revalidateHome();
     revalidatePath("/graph");
     revalidatePath("/admin/manage");
   }
@@ -916,8 +921,9 @@ export async function scrapeAndUpdateItem(
       .update(updates)
       .eq("id", blockId);
     if (error) return { success: false, error: error.message };
+    queueThumb(meta.image);
 
-    revalidatePath("/");
+    revalidateHome();
     revalidatePath(`/block/${blockId}`);
     revalidatePath("/admin/manage");
     return { success: true, updated: true };
@@ -1034,7 +1040,7 @@ export async function deleteChannel(
     // channel becomes hidden). Bust each member's ISR-cached detail page.
     revalidatePath(`/block/${m.block_id}`);
   }
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   return { success: true };
 }
@@ -1102,7 +1108,7 @@ export async function setChannelPrivacy(
   }
 
   const slug = updated.slug as string;
-  revalidatePath("/");
+  revalidateHome();
   revalidatePath("/graph");
   revalidatePath("/facets");
   revalidatePath(`/channel/${slug}`);

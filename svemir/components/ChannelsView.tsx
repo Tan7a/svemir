@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
 import { useState } from "react";
 import type { CardItem, ChannelWithBlocks } from "@/lib/types";
+import BlockImage from "./BlockImage";
 import ChannelCard from "./ChannelCard";
+import HoverLink from "./HoverLink";
 import { IconGrid, IconList, IconSearch, IconClose } from "./ui/icons";
 import { setLocalPref, useLocalPref } from "@/lib/use-local-pref";
 import { shortDate } from "@/lib/format";
@@ -133,8 +133,8 @@ export default function ChannelsView({ channels }: { channels: IndexChannel[] })
         </ul>
       ) : (
         <div className="flex flex-col gap-8 sm:gap-10">
-          {shown.map((c) => (
-            <ChannelCard key={c.id} channel={c} />
+          {shown.map((c, i) => (
+            <ChannelCard key={c.id} channel={c} eager={i < 2} />
           ))}
         </div>
       )}
@@ -146,7 +146,7 @@ function MiniThumb({ block }: { block: CardItem }) {
   if (block.image_url) {
     return (
       <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-neutral-900">
-        <Image src={block.image_url} alt="" fill sizes="44px" className="object-cover" />
+        <BlockImage src={block.image_url} alt="" sizes="44px" className="object-cover" />
       </span>
     );
   }
@@ -174,7 +174,7 @@ function ChannelRow({ channel }: { channel: IndexChannel }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <Link
+    <HoverLink
       href={`/channel/${channel.slug}`}
       className="flex items-center gap-4 rounded-2xl border border-transparent px-3 py-2.5 transition-colors hover:border-neutral-800 hover:bg-neutral-950"
     >
@@ -193,6 +193,6 @@ function ChannelRow({ channel }: { channel: IndexChannel }) {
           <span className="flex h-11 items-center text-xs text-neutral-600">No blocks yet</span>
         )}
       </span>
-    </Link>
+    </HoverLink>
   );
 }

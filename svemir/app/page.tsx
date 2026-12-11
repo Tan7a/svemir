@@ -9,10 +9,20 @@ import BlocksVibeView from "@/components/BlocksVibeView";
 import ChannelsView, { type IndexChannel } from "@/components/ChannelsView";
 import HomeView from "@/components/home/HomeView";
 import { loadGarden } from "@/lib/garden";
-import { isHomeSummary } from "@/lib/home";
+import { HOME_BLOCK_COUNT, isHomeSummary } from "@/lib/home";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { compareChannelRecency } from "@/lib/channels";
-import { paperIdsForFacet } from "@/lib/queries";
+import {
+  BLOCKS_PER_PAGE,
+  blockListUrl,
+  loadBlockList,
+  parseFilter,
+  parseOrder,
+  shuffle,
+  slimForCard,
+  type BlockFilter,
+} from "@/lib/block-list";
+import { HOME_TAG } from "@/lib/revalidate";
 import { ITEM_CARD_COLUMNS } from "@/lib/types";
 import { dedupeBlocks, type BlockRow } from "@/lib/dedupe";
 import type {
@@ -28,19 +38,6 @@ const ALLOWED_VIEWS: Record<string, ViewKind> = {
   blocks: "blocks",
 };
 
-const ALLOWED_ORDERS: Record<string, OrderKind> = {
-  relevance: "relevance",
-  updated: "updated",
-  newest: "newest",
-  oldest: "oldest",
-  alphabetical: "alphabetical",
-  source: "source",
-  type: "type",
-  vibes: "vibes",
-  connections: "connections",
-  random: "random",
-};
-
 type SP = Promise<{
   view?: string;
   order?: string;
@@ -51,12 +48,6 @@ type SP = Promise<{
   filterSource?: string;
 }>;
 
-/** One active block filter picked from a sort-dropdown submenu. */
-export type BlockFilter =
-  | { kind: "kind"; value: string }
-  | { kind: "theme"; value: string }
-  | { kind: "source"; value: string };
-
 export default async function Home({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const view: ViewKind =
@@ -66,7 +57,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   // still honour an explicit ?order= in the URL. Must stay in sync with
   // defaultOrder in components/OrderDropdown.tsx.
   const order: OrderKind =
-    (sp.order && ALLOWED_ORDERS[sp.order]) ||
+    parseOrder(sp.order) ||
     (view === "channels" ? "updated" : "newest");
   const q = (sp.q ?? "").trim();
   // Search moved to its own page (/search) plus the quick panel (/ or Cmd+K).
@@ -76,13 +67,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
 
   // A block filter comes from a sort-dropdown submenu (By type/theme/source →
   // pick a value). Only one is honoured at a time, in this precedence.
-  const blockFilter: BlockFilter | null = sp.filterKind?.trim()
-    ? { kind: "kind", value: sp.filterKind.trim() }
-    : sp.filterTheme?.trim()
-      ? { kind: "theme", value: sp.filterTheme.trim() }
-      : sp.filterSource?.trim()
-        ? { kind: "source", value: sp.filterSource.trim() }
-        : null;
+  const blockFilter = parseFilter((k) => sp[k as keyof typeof sp]);
 
   if (!supabase) {
     return (
@@ -107,15 +92,6 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     );
   }
 
-  // Counts for the Info column. "estimated" answers from planner statistics
-  // instead of scanning the table - exact at small scale, and a decorative
-  // stats line (already up to 60s stale from revalidate) tolerates drift.
-  const [{ count: blockCount }, { count: channelCount }] = await Promise.all([
-    supabase.from("items").select("id", { count: "estimated", head: true }),
-    supabase.from("channels").select("id", { count: "estimated", head: true }),
-  ]);
-
-
   return (
     <>
       <TopBar />
@@ -132,10 +108,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
                 ? "Channels group related blocks by theme or project, and a block can belong to several at once."
                 : "Blocks are the smallest pieces of svemir: links, images, notes and papers I’ve collected."}
             </p>
-            <p className="mt-2 text-right text-xs text-neutral-500">
-              {blockCount ?? 0} blocks · {channelCount ?? 0} channels ·{" "}
-              {blockCount ?? 0} nodes
-            </p>
+            <Counts />
           </div>
         </div>
       </header>
@@ -150,6 +123,24 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         )}
       </main>
     </>
+  );
+}
+
+/**
+ * The header's stats line. Its own component so the page doesn't wait for the
+ * counts before it starts fetching the grid: both now load side by side.
+ * "estimated" answers from planner statistics instead of scanning the table.
+ */
+async function Counts() {
+  if (!supabase) return null;
+  const [{ count: blockCount }, { count: channelCount }] = await Promise.all([
+    supabase.from("items").select("id", { count: "estimated", head: true }),
+    supabase.from("channels").select("id", { count: "estimated", head: true }),
+  ]);
+  return (
+    <p className="mt-2 text-right text-xs text-neutral-500">
+      {blockCount ?? 0} blocks · {channelCount ?? 0} channels · {blockCount ?? 0} nodes
+    </p>
   );
 }
 
@@ -173,78 +164,37 @@ async function BlocksRoute({
 }) {
   if (!supabase) return null;
 
-  // When a ?facet= is set, narrow the grid to the papers carrying that facet.
-  let filterFacet: { value: string; dimension: string } | null = null;
-  let facetIds: string[] | null = null;
-  if (facetSlug) {
-    const { data: f } = await supabase
-      .from("paper_facets")
-      .select("value, dimension")
-      .eq("slug", facetSlug)
-      .maybeSingle();
-    filterFacet = (f as { value: string; dimension: string } | null) ?? null;
-    facetIds = await paperIdsForFacet(facetSlug);
-  }
-
-  // Map order kinds to Supabase order spec. Order kinds we don't yet support
-  // fall back to newest-first so the URL is always honoured visually. The
-  // embedded connections(channels(...)) gives each block its topic tags in one
-  // round-trip (still one row per item - PostgREST nests the channels).
-  // Card columns only: body_text + search_tsv would dominate the payload.
-  let query = supabase
-    .from("items")
-    .select(`${ITEM_CARD_COLUMNS}, connections(channels(slug, title))`)
-    .limit(500);
-  if (facetIds) {
-    // Empty list → match nothing (sentinel id) rather than everything.
-    query = query.in("id", facetIds.length ? facetIds : [
-      "00000000-0000-0000-0000-000000000000",
-    ]);
-  }
-  // Value filter from a sort-dropdown submenu - narrow to one kind/source/theme.
-  if (blockFilter) {
-    if (blockFilter.kind === "kind") {
-      query = query.eq("kind", blockFilter.value);
-    } else if (blockFilter.kind === "source") {
-      query = query.eq("source_name", blockFilter.value);
-    } else if (blockFilter.kind === "theme") {
-      // categories is a text[] column - match rows that contain the value.
-      query = query.contains("categories", [blockFilter.value]);
-    }
-  }
-  switch (order) {
-    case "oldest":
-      query = query.order("created_at", { ascending: true });
-      break;
-    case "alphabetical":
-      query = query.order("title", { ascending: true });
-      break;
-    case "source":
-      // Cluster blocks from the same source together; unsourced last.
-      query = query.order("source_name", { ascending: true, nullsFirst: false });
-      break;
-    case "newest":
-    case "updated":
-    case "relevance":
-    case "connections":
-    case "random":
-    default:
-      query = query.order("created_at", { ascending: false });
-      break;
-  }
-
-  const { data, error } = await query;
+  const params = { order, facetSlug: facetSlug ?? "", filter: blockFilter ?? null };
+  const [{ blocks, error }, facetRes] = await Promise.all([
+    loadBlockList(supabase, params),
+    facetSlug
+      ? supabase
+          .from("paper_facets")
+          .select("value, dimension")
+          .eq("slug", facetSlug)
+          .maybeSingle()
+      : null,
+  ]);
+  const filterFacet =
+    (facetRes?.data as { value: string; dimension: string } | null | undefined) ?? null;
   if (error) {
     return (
       <div className="p-8 text-sm text-red-400">
-        Failed to load blocks: {error.message}
+        Failed to load blocks: {error}
       </div>
     );
   }
-  // Collapse duplicate saves of the same URL into one card (there's no unique
-  // constraint on items.url), merging the topics from each copy so the survivor
-  // still shows every channel it belonged to.
-  const blocks = dedupeBlocks((data ?? []) as BlockRow[]);
+  // Only the first page of cards ships with the page; the grid fetches the
+  // rest from /api/blocks as you scroll. The key gives each order and filter a
+  // fresh grid, so one list's later pages can't leak into another's.
+  const listUrl = blockListUrl(params);
+  const grid = (
+    <BlocksView
+      key={listUrl}
+      blocks={blocks.slice(0, BLOCKS_PER_PAGE)}
+      moreUrl={blocks.length > BLOCKS_PER_PAGE ? listUrl : undefined}
+    />
+  );
   // Vibes: an interactive scale over the top concepts. Fetch the 7 most
   // prevalent concepts, then which of the on-screen blocks mention each -
   // the client component scrubs between those buckets with no further I/O.
@@ -287,8 +237,8 @@ async function BlocksRoute({
           .in("concept_id", conceptIds)
           .limit(8000)
       : { data: [] };
-    // Keep only links to blocks actually in the grid (the 500-cap + dedupe
-    // above may have dropped some), then group block ids per concept.
+    // Keep only links to blocks actually in the grid (dedupe may have
+    // dropped some), then group block ids per concept.
     const inGrid = new Set(blocks.map((b) => b.id));
     const byConcept = new Map<string, string[]>();
     for (const l of (links ?? []) as { block_id: string; concept_id: string }[]) {
@@ -305,16 +255,10 @@ async function BlocksRoute({
         blockIds: byConcept.get(c.id) ?? [],
       }))
       .filter((v) => v.blockIds.length > 0);
-    return <BlocksVibeView blocks={blocks} vibes={vibes} />;
+    // Only the blocks some vibe mentions: the rest can never be shown here.
+    const inVibe = new Set(vibes.flatMap((v) => v.blockIds));
+    return <BlocksVibeView blocks={blocks.filter((b) => inVibe.has(b.id))} vibes={vibes} />;
   }
-  if (order === "random") shuffle(blocks);
-  else if (order === "type") orderByType(blocks);
-  else if (order === "connections") {
-    // Most-connected first: a block's connection count is how many channels it
-    // belongs to (merged across duplicate saves during dedupe).
-    blocks.sort((a, b) => b.channels.length - a.channels.length);
-  }
-
   if (filterFacet) {
     return (
       <>
@@ -328,7 +272,7 @@ async function BlocksRoute({
             clear ✕
           </Link>
         </div>
-        <BlocksView blocks={blocks} />
+        {grid}
       </>
     );
   }
@@ -361,12 +305,12 @@ async function BlocksRoute({
             clear ✕
           </Link>
         </div>
-        <BlocksView blocks={blocks} />
+        {grid}
       </>
     );
   }
 
-  return <BlocksView blocks={blocks} />;
+  return grid;
 }
 
 /**
@@ -432,7 +376,8 @@ async function loadIndexChannels(
     const { covers, meta, latest, ...rest } = c;
     const blocks = (covers ?? [])
       .map((row) => (Array.isArray(row.items) ? row.items[0] : row.items))
-      .filter((it): it is CardItem => !!it);
+      .filter((it): it is CardItem => !!it)
+      .map(slimForCard);
     return {
       ...rest,
       blocks, // already newest-added first and capped server-side
@@ -463,12 +408,15 @@ async function loadIndexChannels(
  * landed, recently updated channels, a glimpse of the garden), each section
  * leading into its part of the site.
  */
+/** How many recently updated channels the homepage lists. */
+const HOME_CHANNELS = 8;
+
 /**
  * Everything the homepage shows, cached for an hour across visitors (the
  * same 1h rhythm as the site's other pages). The page itself can't be ISR
  * cached because it reads searchParams, so without this every visit re-ran
  * the garden + 500-channel queries. Edits still show up straight away:
- * every mutation calls revalidatePath("/"), which also clears this entry.
+ * every mutation calls revalidateHome(), which throws this entry away.
  * Plain JSON in and out, and the anon client (no cookies), as
  * unstable_cache requires.
  */
@@ -482,20 +430,21 @@ const loadHomeData = unstable_cache(
         .select(`${ITEM_CARD_COLUMNS}, connections(channels(slug, title))`)
         .order("created_at", { ascending: false })
         // Plenty of spare rows: duplicate saves are merged below, and the
-        // grid needs a full 24 for four even rows of 6.
-        .limit(48),
+        // grid needs enough for its full rows.
+        .limit(HOME_BLOCK_COUNT * 2),
       loadIndexChannels(client, "updated"),
       loadGarden(client),
     ]);
     return {
-      newest: dedupeBlocks((newest ?? []) as BlockRow[]).slice(0, 24),
-      channels: chRes.channels,
+      newest: dedupeBlocks((newest ?? []) as BlockRow[]).slice(0, HOME_BLOCK_COUNT).map(slimForCard),
+      // Only what the homepage shows, so the cached copy stays small.
+      channels: chRes.channels.filter((c) => c.block_count > 0).slice(0, HOME_CHANNELS),
       gardens: garden.gardens,
       roots: garden.roots,
     };
   },
-  ["svemir-home-v1"],
-  { revalidate: 3600, tags: ["home"] }
+  ["svemir-home-v3"],
+  { revalidate: 3600, tags: [HOME_TAG] }
 );
 
 async function HomeRoute() {
@@ -509,21 +458,6 @@ async function HomeRoute() {
       roots={data.roots}
     />
   );
-}
-
-/** In-place Fisher-Yates shuffle for the "Random" order. */
-function shuffle<T>(arr: T[]): void {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-}
-
-// "By type" - group by kind (links, then images, then text). Array.sort is
-// stable, so within each group the created_at-desc order is preserved.
-const KIND_RANK: Record<string, number> = { link: 0, image: 1, text: 2 };
-function orderByType(blocks: CardItem[]): void {
-  blocks.sort((a, b) => (KIND_RANK[a.kind] ?? 9) - (KIND_RANK[b.kind] ?? 9));
 }
 
 /**

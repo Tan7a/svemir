@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import BlockImage from "./BlockImage";
 import { supabase } from "@/lib/supabase-client";
 
 export type PickableBlock = {
@@ -108,10 +108,9 @@ export default function BlockPicker({
                 >
                   <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950">
                     {r.image_url ? (
-                      <Image
+                      <BlockImage
                         src={r.image_url}
                         alt=""
-                        fill
                         sizes="32px"
                         className="object-cover"
                       />

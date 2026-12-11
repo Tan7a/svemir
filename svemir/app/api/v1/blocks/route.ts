@@ -19,6 +19,8 @@ type Body = {
   categories?: string[];
   channels?: string[];
   body_text?: string;
+  /** Set by bulk re-imports: skip the per-block homepage refresh. */
+  bulk?: boolean;
 };
 
 function looksLikeUrl(s: string): boolean {
@@ -130,7 +132,7 @@ export async function POST(req: NextRequest) {
     categories,
     channelTitles: channels,
     body_text: body.body_text,
-  }, { revalidateBroad: false });
+  }, { revalidateBroad: body.bulk !== true });
 
   if (!result.success) {
     return NextResponse.json({ error: result.error }, { status: 500 });

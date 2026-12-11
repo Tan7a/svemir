@@ -7,6 +7,8 @@ import {
   removeBlockConcepts,
   reconcileBlockConcepts,
 } from "./concepts";
+import { revalidateHome } from "./revalidate";
+import { queueThumb } from "./thumbs";
 import { cleanPaperMarkdown, PAPERS_BUCKET } from "./paper-text";
 
 // Block creation + concept-privacy bookkeeping, shared by two differently
@@ -125,12 +127,10 @@ export async function createBlock(
 ): Promise<
   { success: true; id: string } | { success: false; error: string }
 > {
-  // revalidateBroad busts the home + graph pages on every insert. Interactive
-  // admin adds want that (instant feedback); the bulk /api/v1/blocks path
-  // (Chrome extension, hundreds of inserts per re-extraction) passes false so
-  // it only writes the targeted /block/{id} ISR entry - home + graph catch up
-  // on their own revalidate timer instead of one write per block. Keeps Vercel
-  // ISR Writes off the free-tier ceiling.
+  // revalidateBroad busts the home + graph pages on every insert, so a new
+  // block shows up straight away. Bulk re-imports (hundreds of inserts in a
+  // row) pass false: home + graph then catch up on their own hourly timer,
+  // which keeps Vercel's ISR Writes off the free-tier ceiling.
   const { revalidateBroad = true } = opts;
   const { channelTitles, kind, body_text, ...rest } = data;
 
@@ -163,6 +163,7 @@ export async function createBlock(
   }
 
   const blockId = inserted.id as string;
+  queueThumb(itemData.image_url);
 
   const channelIds = (
     await Promise.all(channelTitles.map((n) => ensureChannelId(client, n)))
@@ -190,7 +191,7 @@ export async function createBlock(
   await syncBlockConceptPrivacy(client, blockId);
 
   if (revalidateBroad) {
-    revalidatePath("/");
+    revalidateHome();
     revalidatePath("/graph");
   }
   revalidatePath(`/block/${blockId}`);

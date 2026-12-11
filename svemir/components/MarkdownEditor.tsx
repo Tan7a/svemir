@@ -6,6 +6,7 @@ import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Markdown } from "tiptap-markdown";
+import { uploadImageFile } from "@/lib/upload-client";
 
 /**
  * WYSIWYG markdown editor (TipTap). You see rendered formatting (real bold,
@@ -23,11 +24,7 @@ type Props = {
 };
 
 async function uploadImage(file: File): Promise<string | null> {
-  const fd = new FormData();
-  fd.append("file", file, file.name || "image.png");
-  const res = await fetch("/api/upload-image", { method: "POST", body: fd });
-  const data = await res.json().catch(() => null);
-  return res.ok && data?.url ? (data.url as string) : null;
+  return uploadImageFile(file).catch(() => null);
 }
 
 function ToolButton({

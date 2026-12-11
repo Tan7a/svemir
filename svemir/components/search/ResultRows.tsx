@@ -1,4 +1,4 @@
-import Image from "next/image";
+import BlockImage from "@/components/BlockImage";
 import type { ChannelHit, ConceptHit, SearchBlock } from "@/lib/search";
 import { authorLine, shortDate, sourceLabel } from "@/lib/format";
 import { IconFolder } from "@/components/ui/icons";
@@ -25,10 +25,9 @@ function Thumb({ block, size }: { block: SearchBlock; size: number }) {
         className="relative shrink-0 overflow-hidden rounded-md bg-neutral-900"
         style={box}
       >
-        <Image
+        <BlockImage
           src={block.image_url}
           alt=""
-          fill
           sizes={`${size}px`}
           className="object-cover"
         />
