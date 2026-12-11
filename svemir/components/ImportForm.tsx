@@ -199,14 +199,14 @@ export default function ImportForm({
             type="button"
             onClick={handleImport}
             disabled={filteredCount === 0}
-            className="rounded-xl bg-neutral-100 px-5 py-2.5 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-50"
+            className="hover:hover-frame hover:outline-offset-2 rounded-xl bg-neutral-100 px-5 py-2.5 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-50"
           >
             Import {filteredCount} bookmarks
           </button>
           <button
             type="button"
             onClick={() => setStatus({ kind: "idle" })}
-            className="rounded-xl px-3 py-2.5 text-sm text-neutral-400 hover:text-neutral-100"
+            className="hover:hover-frame rounded-xl px-3 py-2.5 text-sm text-neutral-400 hover:text-neutral-100"
           >
             Cancel
           </button>
@@ -248,21 +248,21 @@ export default function ImportForm({
             <button
               type="button"
               onClick={onManage}
-              className="rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+              className="hover:hover-frame hover:outline-offset-2 rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50"
             >
               Manage imported items
             </button>
           )}
           <Link
             href="/"
-            className="rounded-xl border border-neutral-700 px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-800"
+            className="hover:hover-frame rounded-xl border border-neutral-700 px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-800"
           >
             View archive
           </Link>
           <button
             type="button"
             onClick={() => setStatus({ kind: "idle" })}
-            className="rounded-xl px-4 py-2 text-sm text-neutral-400 hover:text-neutral-100"
+            className="hover:hover-frame rounded-xl px-4 py-2 text-sm text-neutral-400 hover:text-neutral-100"
           >
             Import another file
           </button>

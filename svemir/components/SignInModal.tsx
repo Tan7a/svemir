@@ -86,7 +86,7 @@ export default function SignInModal({ open, onClose }: Props) {
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-xl text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100"
+          className="hover:hover-frame absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-xl text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100"
         >
           ×
         </button>
@@ -120,7 +120,7 @@ export default function SignInModal({ open, onClose }: Props) {
               type="button"
               onClick={() => setShowPassword((s) => !s)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs text-neutral-400 hover:text-neutral-100"
+              className="hover:hover-frame absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs text-neutral-400 hover:text-neutral-100"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
@@ -131,7 +131,7 @@ export default function SignInModal({ open, onClose }: Props) {
           <button
             type="submit"
             disabled={pending}
-            className="mt-1 rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"
+            className="hover:hover-frame hover:outline-offset-2 mt-1 rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"
           >
             {pending ? "Signing in…" : "Sign in"}
           </button>

@@ -30,7 +30,7 @@ function OpenButton({ onOpen, label = "Open" }: { onOpen: () => void; label?: st
     <button
       type="button"
       onClick={onOpen}
-      className="rounded-full bg-neutral-100 px-4 py-1.5 text-sm font-medium text-neutral-900 transition-opacity hover:opacity-85"
+      className="hover:hover-frame hover:outline-offset-2 rounded-full bg-neutral-100 px-4 py-1.5 text-sm font-medium text-neutral-900 transition-opacity hover:opacity-85"
     >
       {label}
     </button>
@@ -43,7 +43,7 @@ function OriginalLink({ url, label }: { url: string; label: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 px-4 py-1.5 text-sm text-neutral-300 transition-colors hover:border-neutral-600 hover:text-neutral-100"
+      className="hover:hover-frame inline-flex items-center gap-1.5 rounded-full border border-neutral-800 px-4 py-1.5 text-sm text-neutral-300 transition-colors hover:text-neutral-100"
     >
       {label}
       <IconExternal size={13} />

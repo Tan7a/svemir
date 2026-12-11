@@ -47,7 +47,7 @@ function ToolButton({
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()} // keep editor selection
       onClick={onClick}
-      className={`min-w-7 rounded-md px-1.5 py-1 text-xs transition-colors disabled:opacity-40 ${
+      className={`hover:hover-frame min-w-7 rounded-md px-1.5 py-1 text-xs transition-colors disabled:opacity-40 ${
         active
           ? "bg-neutral-500/25 text-neutral-50"
           : "text-neutral-400 hover:bg-neutral-500/15 hover:text-neutral-100"

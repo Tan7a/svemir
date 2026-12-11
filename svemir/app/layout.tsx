@@ -74,7 +74,7 @@ export default function RootLayout({
           href="https://www.linkedin.com/in/tanjaradovanovic/"
           target="_blank"
           rel="noopener noreferrer"
-          className="fixed bottom-3 right-4 z-40 rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs text-neutral-400 backdrop-blur transition-colors hover:text-neutral-100"
+          className="hover:hover-frame fixed bottom-3 right-4 z-40 rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs text-neutral-400 backdrop-blur transition-colors hover:text-neutral-100"
         >
           designed &amp; built by Tanja Radovanovic
         </a>

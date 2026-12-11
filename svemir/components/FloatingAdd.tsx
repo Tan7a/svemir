@@ -426,7 +426,7 @@ export default function FloatingAdd() {
                     type="button"
                     onClick={save}
                     disabled={status === "saving"}
-                    className="rounded-lg bg-neutral-100 px-4 py-1.5 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"
+                    className="hover:hover-frame hover:outline-offset-2 rounded-lg bg-neutral-100 px-4 py-1.5 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"
                   >
                     {status === "saving" ? "Saving…" : "Save"}
                   </button>
@@ -440,7 +440,7 @@ export default function FloatingAdd() {
                 <button
                   type="button"
                   onClick={logout}
-                  className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-neutral-300 hover:bg-white/10 hover:text-neutral-100"
+                  className="hover:hover-frame rounded-lg border border-white/15 px-3 py-1.5 text-xs text-neutral-300 hover:bg-white/10 hover:text-neutral-100"
                 >
                   Log out
                 </button>
@@ -508,8 +508,8 @@ export default function FloatingAdd() {
                       }}
                       className={
                         manageTab === t.id
-                          ? "rounded-full bg-neutral-100 px-3 py-1.5 text-sm text-neutral-900"
-                          : "rounded-full px-3 py-1.5 text-sm text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
+                          ? "hover:hover-frame hover:outline-offset-2 rounded-full bg-neutral-100 px-3 py-1.5 text-sm text-neutral-900"
+                          : "hover:hover-frame rounded-full px-3 py-1.5 text-sm text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
                       }
                     >
                       {t.label}
@@ -636,7 +636,7 @@ export default function FloatingAdd() {
           // Same liquid glass as the menus (.glass-panel: theme-tinted, frosted,
           // hairline rim - no glow). Rests slightly dimmed and clears to full on
           // hover so it stays discoverable without shouting.
-          className="glass-panel flex h-11 w-11 items-center justify-center rounded-full border border-neutral-800 text-xl text-neutral-100 opacity-90 transition-opacity hover:opacity-100"
+          className="hover:hover-frame glass-panel flex h-11 w-11 items-center justify-center rounded-full border border-neutral-800 text-xl text-neutral-100 opacity-90 transition-opacity hover:opacity-100"
         >
           <span className="-mt-0.5 leading-none">+</span>
         </button>

@@ -57,7 +57,7 @@ export default function FacetDetail({ facet, inModal = false }: Props) {
             <li key={p.id}>
               <Link
                 href={`/block/${p.id}`}
-                className="group -mx-3 flex gap-4 rounded-xl px-3 py-4 transition-colors hover:bg-neutral-900/60"
+                className="group -mx-3 flex gap-4 rounded-xl px-3 py-4 transition-colors hover:hover-frame hover:bg-neutral-900/60"
               >
                 <span className="mt-1 w-6 shrink-0 font-[family-name:var(--font-display)] text-lg leading-none text-neutral-600 tabular-nums">
                   {String(i + 1).padStart(2, "0")}

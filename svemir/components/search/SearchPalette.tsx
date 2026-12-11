@@ -423,7 +423,7 @@ export default function SearchPalette() {
   };
 
   const chipCls = (on: boolean) =>
-    `shrink-0 rounded-full px-3 py-1 text-sm transition-colors ${
+    `hover:hover-frame shrink-0 rounded-full px-3 py-1 text-sm transition-colors ${
       on ? "bg-neutral-800 text-neutral-100" : "text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100"
     }`;
 
@@ -467,7 +467,7 @@ export default function SearchPalette() {
               type="button"
               onClick={() => setAndRun("")}
               aria-label="Clear search"
-              className="rounded-full p-1 text-neutral-500 hover:bg-neutral-800 hover:text-neutral-200"
+              className="hover:hover-frame rounded-full p-1 text-neutral-500 hover:bg-neutral-800 hover:text-neutral-200"
             >
               <IconClose size={14} />
             </button>
@@ -475,7 +475,7 @@ export default function SearchPalette() {
           <button
             type="button"
             onClick={close}
-            className="rounded-md px-2 py-1 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 sm:border sm:border-neutral-800"
+            className="hover:hover-frame rounded-md px-2 py-1 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 sm:border sm:border-neutral-800"
           >
             <span className="sm:hidden">Cancel</span>
             <span className="hidden sm:inline">esc</span>
@@ -522,7 +522,7 @@ export default function SearchPalette() {
                       key={c.id}
                       type="button"
                       onClick={() => setAndRun(c.term)}
-                      className="rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-300 transition-colors hover:border-neutral-600 hover:text-neutral-100"
+                      className="hover:hover-frame rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-300 transition-colors hover:text-neutral-100"
                     >
                       {c.term}
                     </button>
@@ -613,7 +613,7 @@ export default function SearchPalette() {
                         key={c.id}
                         type="button"
                         onClick={() => setAndRun(c.term)}
-                        className="rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-300 hover:border-neutral-600 hover:text-neutral-100"
+                        className="hover:hover-frame rounded-full border border-neutral-800 px-3 py-1 text-sm text-neutral-300 hover:text-neutral-100"
                       >
                         {c.term}
                       </button>

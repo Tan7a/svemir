@@ -251,7 +251,7 @@ export default function Intro() {
           <button
             type="button"
             onClick={enterSite}
-            className="mt-7 rounded-full border border-neutral-600 px-7 py-2 text-sm text-neutral-100 transition-colors hover:bg-neutral-900"
+            className="hover:hover-frame mt-7 rounded-full border border-neutral-600 px-7 py-2 text-sm text-neutral-100 transition-colors hover:bg-neutral-900"
           >
             Enter svemir →
           </button>

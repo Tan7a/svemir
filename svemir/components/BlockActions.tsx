@@ -255,7 +255,7 @@ export default function BlockActions({
             setActionsOpen(false);
           }}
           disabled={busy}
-          className={`rounded-xl border px-3 py-1.5 text-xs transition-colors disabled:opacity-50 ${
+          className={`hover:hover-frame rounded-xl border px-3 py-1.5 text-xs transition-colors disabled:opacity-50 ${
             picking
               ? "border-neutral-200 bg-neutral-100 text-neutral-900"
               : "border-neutral-700 text-neutral-200 hover:bg-neutral-900"
@@ -271,7 +271,7 @@ export default function BlockActions({
               setPicking(false);
             }}
             disabled={busy}
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition-colors disabled:opacity-50 ${
+            className={`hover:hover-frame flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition-colors disabled:opacity-50 ${
               actionsOpen
                 ? "border-neutral-200 bg-neutral-100 text-neutral-900"
                 : "border-neutral-700 text-neutral-200 hover:bg-neutral-900"
@@ -356,7 +356,7 @@ export default function BlockActions({
                   type="button"
                   onClick={() => connect(s)}
                   disabled={busy}
-                  className="inline-flex items-center gap-1 rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 hover:bg-neutral-700 disabled:opacity-50"
+                  className="hover:hover-frame inline-flex items-center gap-1 rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 hover:bg-neutral-700 disabled:opacity-50"
                 >
                   <IconPlus /> {s}
                 </button>

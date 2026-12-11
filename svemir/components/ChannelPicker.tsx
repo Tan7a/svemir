@@ -262,7 +262,7 @@ export default function ChannelPicker({
             <button
               type="button"
               onClick={() => createAndAdd(query)}
-              className="mt-2 w-full rounded-xl border border-dashed border-neutral-700 px-3 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-900"
+              className="hover:hover-frame mt-2 w-full rounded-xl border border-dashed border-neutral-700 px-3 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-900"
             >
               + Create new channel:{" "}
               <span className="text-neutral-100">&quot;{query}&quot;</span>

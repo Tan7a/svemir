@@ -185,14 +185,14 @@ export default function PaperDetail({ block, inModal = false }: Props) {
   }
 
   const btn =
-    "rounded-xl border px-3 py-1.5 text-xs transition-colors disabled:opacity-50";
+    "hover:hover-frame rounded-xl border px-3 py-1.5 text-xs transition-colors disabled:opacity-50";
   const editControls = editing ? (
     <>
       <button
         type="button"
         onClick={save}
         disabled={busy}
-        className={`${btn} border-neutral-200 bg-neutral-100 text-neutral-900 hover:bg-neutral-50`}
+        className={`${btn} hover:outline-offset-2 border-neutral-200 bg-neutral-100 text-neutral-900 hover:bg-neutral-50`}
       >
         {busy ? "Saving…" : "Save"}
       </button>
@@ -222,7 +222,7 @@ export default function PaperDetail({ block, inModal = false }: Props) {
       type="button"
       onClick={openFullText}
       disabled={fullText.status === "loading"}
-      className={`${btn} border-neutral-200 bg-neutral-100 text-neutral-900 hover:bg-neutral-50`}
+      className={`${btn} hover:outline-offset-2 border-neutral-200 bg-neutral-100 text-neutral-900 hover:bg-neutral-50`}
     >
       {fullText.status === "loading" ? "Loading…" : "Read full text"}
     </button>
@@ -357,7 +357,7 @@ export default function PaperDetail({ block, inModal = false }: Props) {
                       <Link
                         href={`/facet/${v.slug}`}
                         title="See all papers with this theme"
-                        className="rounded-full border border-neutral-700 px-2.5 py-1 text-xs text-neutral-200 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
+                        className="hover:hover-frame rounded-full border border-neutral-700 px-2.5 py-1 text-xs text-neutral-200 transition-colors hover:bg-neutral-900 hover:text-neutral-100"
                       >
                         {v.value}
                         {v.count > 1 && (

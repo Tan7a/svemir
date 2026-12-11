@@ -73,7 +73,7 @@ export default function GardenShell({ gardens, roots, concepts }: Props) {
         type="button"
         onClick={() => setPanelOpen((v) => !v)}
         aria-pressed={panelOpen}
-        className={`absolute right-4 top-4 z-40 rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs backdrop-blur transition-colors ${
+        className={`hover:hover-frame absolute right-4 top-4 z-40 rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs backdrop-blur transition-colors ${
           panelOpen ? "text-neutral-100" : "text-neutral-500 hover:text-neutral-300"
         }`}
       >

@@ -65,6 +65,7 @@ const NAV = [
       { label: "Elevation", id: "f-elevation" },
       { label: "Layering", id: "f-layering" },
       { label: "Motion", id: "f-motion" },
+      { label: "Hover frame", id: "f-hover" },
     ],
   },
   {
@@ -518,7 +519,7 @@ export default function DesignSystemCatalogue() {
                 key={t.id}
                 type="button"
                 onClick={() => chooseTheme(t.id)}
-                className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
+                className={`hover:hover-frame rounded-full px-3 py-1.5 text-xs transition-colors ${
                   theme === t.id
                     ? "bg-neutral-100 text-neutral-900"
                     : "border border-neutral-700 text-neutral-300 hover:bg-neutral-900"
@@ -778,6 +779,20 @@ export default function DesignSystemCatalogue() {
             >
               <MotionDemo />
             </Spec>
+
+            <Spec
+              id="f-hover"
+              name="Hover frame"
+              usage="every button, tag, block, channel and Research item"
+              recipe="hover:hover-frame · filled buttons add hover:outline-offset-2"
+            >
+              <div className="hover:hover-frame flex h-16 w-32 items-center justify-center rounded-2xl border border-neutral-800 text-xs text-neutral-400">
+                Hover me
+              </div>
+              <div className="hover-frame flex h-16 w-32 items-center justify-center rounded-2xl border border-neutral-800 text-xs text-neutral-400">
+                On hover
+              </div>
+            </Spec>
           </Section>
 
           {/* ATOMS */}
@@ -905,7 +920,7 @@ export default function DesignSystemCatalogue() {
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
-                  className="flex items-center gap-1.5 rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 transition-colors hover:bg-neutral-900"
+                  className="hover:hover-frame flex items-center gap-1.5 rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 transition-colors hover:bg-neutral-900"
                 >
                   <span>Toggle menu</span>
                   <Chevron open={menuOpen} />
@@ -967,7 +982,7 @@ export default function DesignSystemCatalogue() {
                 <Button variant="secondary">Connect →</Button>
                 <button
                   type="button"
-                  className="flex items-center gap-1.5 rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-900"
+                  className="hover:hover-frame flex items-center gap-1.5 rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-900"
                 >
                   <span>Actions</span>
                   <Chevron />
@@ -1145,7 +1160,7 @@ function MotionDemo() {
       <button
         type="button"
         onClick={() => setK((n) => n + 1)}
-        className="rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-900"
+        className="hover:hover-frame rounded-xl border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-900"
       >
         Replay
       </button>

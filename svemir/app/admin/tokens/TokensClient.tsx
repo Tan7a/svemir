@@ -105,7 +105,7 @@ export default function TokensClient({ initialTokens, onChanged }: Props) {
             type="button"
             onClick={handleCreate}
             disabled={busy || !name.trim()}
-            className="rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"
+            className="hover:hover-frame hover:outline-offset-2 rounded-xl bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"
           >
             {busy ? "Minting…" : "Create"}
           </button>
@@ -131,7 +131,7 @@ export default function TokensClient({ initialTokens, onChanged }: Props) {
             <button
               type="button"
               onClick={copyToken}
-              className="rounded-xl border border-emerald-700 bg-emerald-900 px-3 py-2 text-xs font-medium text-emerald-100 hover:bg-emerald-800"
+              className="hover:hover-frame rounded-xl border border-emerald-700 bg-emerald-900 px-3 py-2 text-xs font-medium text-emerald-100 hover:bg-emerald-800"
             >
               {copied ? "Copied" : "Copy"}
             </button>
@@ -179,7 +179,7 @@ export default function TokensClient({ initialTokens, onChanged }: Props) {
                       <button
                         type="button"
                         onClick={() => handleRevoke(t.id, t.name)}
-                        className="rounded-xl border border-red-900 bg-transparent px-2.5 py-1 text-xs text-red-400 hover:bg-red-950"
+                        className="hover:hover-frame rounded-xl border border-red-900 bg-transparent px-2.5 py-1 text-xs text-red-400 hover:bg-red-950"
                       >
                         Revoke
                       </button>

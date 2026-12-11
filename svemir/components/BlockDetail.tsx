@@ -139,14 +139,14 @@ export default function BlockDetail({ block, inModal = false }: Props) {
   }
 
   const btn =
-    "rounded-xl border px-3 py-1.5 text-xs transition-colors disabled:opacity-50";
+    "hover:hover-frame rounded-xl border px-3 py-1.5 text-xs transition-colors disabled:opacity-50";
   const editControls = editing ? (
     <>
       <button
         type="button"
         onClick={save}
         disabled={busy}
-        className={`${btn} border-neutral-200 bg-neutral-100 text-neutral-900 hover:bg-neutral-50`}
+        className={`${btn} hover:outline-offset-2 border-neutral-200 bg-neutral-100 text-neutral-900 hover:bg-neutral-50`}
       >
         {busy ? "Saving…" : "Save"}
       </button>
@@ -284,7 +284,7 @@ export default function BlockDetail({ block, inModal = false }: Props) {
             href={block.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex max-w-full items-center gap-2 self-start rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-neutral-700 hover:bg-neutral-900"
+            className="hover:hover-frame group flex max-w-full items-center gap-2 self-start rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:bg-neutral-900"
             title="Open source in new tab"
           >
             <span className="text-neutral-500">

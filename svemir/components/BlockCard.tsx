@@ -87,7 +87,7 @@ export default function BlockCard({
           className={`relative aspect-square w-full overflow-hidden rounded-3xl border bg-neutral-900 transition-colors duration-300 ${
             selected
               ? "border-neutral-100 ring-2 ring-neutral-100"
-              : "border-neutral-800 group-hover:border-neutral-100"
+              : "border-neutral-800 group-hover:hover-frame"
           }`}
         >
           {isPaper ? (
@@ -166,7 +166,7 @@ export default function BlockCard({
             rel="noopener noreferrer"
             aria-label="Open the original in a new tab"
             title="Open in new tab"
-            className="pointer-events-auto absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/70 text-white opacity-0 transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100"
+            className="hover:hover-frame pointer-events-auto absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/70 text-white opacity-0 transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100"
           >
             <IconExternal size={14} />
           </a>

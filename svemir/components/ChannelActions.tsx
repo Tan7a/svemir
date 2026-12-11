@@ -237,7 +237,7 @@ export default function ChannelActions({
           e.preventDefault();
           setOpen((o) => !o);
         }}
-        className="flex h-7 w-7 items-center justify-center rounded-xl text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100"
+        className="hover:hover-frame flex h-7 w-7 items-center justify-center rounded-xl text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100"
       >
         <span aria-hidden className="text-lg leading-none">⋯</span>
       </button>
@@ -349,7 +349,7 @@ export default function ChannelActions({
                       type="button"
                       onClick={() => connect(c.title)}
                       disabled={busy}
-                      className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 hover:bg-neutral-700 disabled:opacity-50"
+                      className="hover:hover-frame rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 hover:bg-neutral-700 disabled:opacity-50"
                     >
                       {c.title}
                     </button>

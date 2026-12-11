@@ -59,7 +59,7 @@ export default function ChannelsView({ channels }: { channels: IndexChannel[] })
               aria-pressed={density === v}
               aria-label={label}
               title={label}
-              className={`rounded-md p-1.5 transition-colors ${
+              className={`hover:hover-frame rounded-md p-1.5 transition-colors ${
                 density === v
                   ? "bg-neutral-800 text-neutral-100"
                   : "text-neutral-500 hover:text-neutral-200"
@@ -124,7 +124,7 @@ function ChannelRow({ channel }: { channel: IndexChannel }) {
   return (
     <HoverLink
       href={`/channel/${channel.slug}`}
-      className="flex items-center gap-4 rounded-2xl border border-transparent px-3 py-2.5 transition-colors hover:border-neutral-800 hover:bg-neutral-950"
+      className="flex items-center gap-4 rounded-2xl px-3 py-2.5 transition-colors hover:hover-frame"
     >
       <span className="flex w-36 shrink-0 flex-col sm:w-52">
         <span className="truncate text-base font-medium text-neutral-100">

@@ -1796,11 +1796,11 @@ export default function IdeaGarden({
   }, [gardens, roots, router, themeKey]);
 
   const toggleClass =
-    "rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs backdrop-blur transition-colors";
+    "hover:hover-frame rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs backdrop-blur transition-colors";
   // Icon-only variant: a circle rather than a pill, so the two ambient toggles
   // read as controls next to the wider text button.
   const iconToggleClass =
-    "flex h-[26px] w-[26px] items-center justify-center rounded-full border border-neutral-800 bg-neutral-900/70 backdrop-blur transition-colors";
+    "hover:hover-frame flex h-[26px] w-[26px] items-center justify-center rounded-full border border-neutral-800 bg-neutral-900/70 backdrop-blur transition-colors";
   return (
     <div ref={mountRef} className="relative h-full w-full">
       {/* overflow-hidden matters now that the portrait fit crops the scene: a
@@ -1869,7 +1869,7 @@ export default function IdeaGarden({
         href="https://x.com/poetengineer__"
         target="_blank"
         rel="noopener noreferrer"
-        className="absolute bottom-11 right-4 z-40 rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs text-neutral-400 backdrop-blur transition-colors hover:text-neutral-100"
+        className="hover:hover-frame absolute bottom-11 right-4 z-40 rounded-full border border-neutral-800 bg-neutral-900/70 px-3 py-1 text-xs text-neutral-400 backdrop-blur transition-colors hover:text-neutral-100"
       >
         Inspired by Poet Engineer
       </a>

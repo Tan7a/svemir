@@ -34,7 +34,7 @@ export function LayoutToggle() {
       aria-pressed={layout === v}
       aria-label={label}
       title={label}
-      className={`rounded-md p-1.5 transition-colors ${
+      className={`hover:hover-frame rounded-md p-1.5 transition-colors ${
         layout === v ? "bg-neutral-800 text-neutral-100" : "text-neutral-500 hover:text-neutral-200"
       }`}
     >
@@ -70,7 +70,7 @@ export default function SearchBlockList({
         <li key={b.id}>
           <Link
             href={`/block/${b.id}`}
-            className="block rounded-xl px-3 py-3 transition-colors hover:bg-neutral-900"
+            className="hover:hover-frame block rounded-xl px-3 py-3 transition-colors hover:bg-neutral-900"
           >
             <BlockResult block={b} q={q} size="page" />
           </Link>

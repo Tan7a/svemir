@@ -60,7 +60,7 @@ function ConnCard({
     <div className="group relative">
       <Link
         href={`/block/${block.id}`}
-        className="block overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950 transition-colors hover:border-neutral-700"
+        className="block overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950 transition-colors hover:hover-frame"
       >
         <div className="relative aspect-[4/3] w-full">
           {block.image_url ? (
@@ -223,7 +223,7 @@ export default function BlockConnections({ blockId, initial }: Props) {
                     onClick={() => handleDisconnect(b.id)}
                     disabled={busy}
                     aria-label={`Disconnect ${b.title || "block"}`}
-                    className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-950/85 text-[11px] text-neutral-400 backdrop-blur transition-colors hover:text-neutral-100 disabled:opacity-40"
+                    className="hover:hover-frame flex h-5 w-5 items-center justify-center rounded-full bg-neutral-950/85 text-[11px] text-neutral-400 backdrop-blur transition-colors hover:text-neutral-100 disabled:opacity-40"
                   >
                     ×
                   </button>
@@ -253,7 +253,7 @@ export default function BlockConnections({ blockId, initial }: Props) {
                         type="button"
                         onClick={() => handlePick(b)}
                         disabled={busy}
-                        className="rounded-full bg-neutral-950/85 px-2 py-0.5 text-[10px] text-neutral-200 backdrop-blur transition-colors hover:text-emerald-400 disabled:opacity-40"
+                        className="hover:hover-frame rounded-full bg-neutral-950/85 px-2 py-0.5 text-[10px] text-neutral-200 backdrop-blur transition-colors hover:text-emerald-400 disabled:opacity-40"
                       >
                         connect
                       </button>
@@ -261,7 +261,7 @@ export default function BlockConnections({ blockId, initial }: Props) {
                         type="button"
                         onClick={() => dismissSuggestion(b.id)}
                         aria-label={`Dismiss ${b.title || "block"}`}
-                        className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-950/85 text-[11px] text-neutral-400 backdrop-blur transition-colors hover:text-neutral-100"
+                        className="hover:hover-frame flex h-5 w-5 items-center justify-center rounded-full bg-neutral-950/85 text-[11px] text-neutral-400 backdrop-blur transition-colors hover:text-neutral-100"
                       >
                         ×
                       </button>
