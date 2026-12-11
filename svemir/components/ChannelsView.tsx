@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import type { CardItem, ChannelWithBlocks } from "@/lib/types";
 import BlockImage from "./BlockImage";
 import ChannelCard from "./ChannelCard";
 import HoverLink from "./HoverLink";
-import { IconGrid, IconList, IconSearch, IconClose } from "./ui/icons";
+import { IconGrid, IconList } from "./ui/icons";
 import { setLocalPref, useLocalPref } from "@/lib/use-local-pref";
 import { shortDate } from "@/lib/format";
-import { openSearch } from "./search/SearchPalette";
 
 export type IndexChannel = ChannelWithBlocks & {
   last_connected_at: string | null;
@@ -21,17 +19,14 @@ const DENSITY_KEY = "svemir:channels-density";
 const DENSITIES = ["cards", "list"] as const;
 
 /**
- * The Channels index. A filter box narrows the list instantly (every channel
- * is already loaded, so no request), and a density toggle switches between
- * the big preview cards and a compact list for scanning many channels at once
- * (remembered per browser).
+ * The Channels index. A density toggle switches between the big preview cards
+ * and a compact list for scanning many channels at once (remembered per
+ * browser). Finding a channel by name is the top bar search's job.
  *
- * Nested channels live inside their parent: they only appear at the top level
- * when a filter matches them (labelled "in Parent") or when their parent isn't
- * visible to this viewer (e.g. a private parent).
+ * Nested channels live inside their parent: they only appear here when their
+ * parent isn't visible to this viewer (e.g. a private parent).
  */
 export default function ChannelsView({ channels }: { channels: IndexChannel[] }) {
-  const [query, setQuery] = useState("");
   const density = useLocalPref<Density>(DENSITY_KEY, DENSITIES, "cards");
 
   if (channels.length === 0) {
@@ -44,47 +39,13 @@ export default function ChannelsView({ channels }: { channels: IndexChannel[] })
   }
 
   const ids = new Set(channels.map((c) => c.id));
-  const q = query.trim().toLowerCase();
-  const shown = q
-    ? channels.filter(
-        (c) =>
-          c.title.toLowerCase().includes(q) ||
-          (c.description ?? "").toLowerCase().includes(q)
-      )
-    : channels.filter((c) => !c.parent_id || !ids.has(c.parent_id));
+  const shown = channels.filter((c) => !c.parent_id || !ids.has(c.parent_id));
 
   return (
     <div className="px-5 pb-16">
       {/* Toolbar */}
-      <div className="sticky top-12 z-20 -mx-5 mb-6 flex items-center gap-3 bg-background px-5 py-2.5">
-        <label className="flex min-w-0 max-w-sm flex-1 items-center gap-2 rounded-full border border-neutral-800 px-3 py-1.5 text-sm focus-within:border-neutral-600">
-          <IconSearch size={15} className="shrink-0 text-neutral-500" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setQuery("");
-            }}
-            placeholder="Filter channels"
-            aria-label="Filter channels"
-            className="min-w-0 flex-1 bg-transparent text-neutral-100 placeholder:text-neutral-500 focus:outline-none"
-            autoComplete="off"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear filter"
-              className="text-neutral-500 hover:text-neutral-200"
-            >
-              <IconClose size={12} />
-            </button>
-          )}
-        </label>
-        <span className="hidden text-xs text-neutral-500 sm:inline">
-          {shown.length} channel{shown.length === 1 ? "" : "s"}
-        </span>
-        <div className="ml-auto flex items-center gap-0.5 rounded-lg border border-neutral-800 p-0.5">
+      <div className="sticky top-12 z-20 -mx-5 mb-6 flex justify-end bg-background px-5 py-2.5">
+        <div className="flex items-center gap-0.5 rounded-lg border border-neutral-800 p-0.5">
           {(
             [
               ["cards", "Show as cards", <IconGrid key="g" size={16} />],
@@ -110,20 +71,7 @@ export default function ChannelsView({ channels }: { channels: IndexChannel[] })
         </div>
       </div>
 
-      {shown.length === 0 ? (
-        <div className="py-10 text-sm">
-          <p className="text-neutral-300">
-            No channel matches <span className="text-neutral-100">“{query.trim()}”</span>.
-          </p>
-          <button
-            type="button"
-            onClick={() => openSearch(query.trim())}
-            className="mt-2 text-neutral-400 underline underline-offset-4 hover:text-neutral-100"
-          >
-            Search all of svemir for “{query.trim()}”
-          </button>
-        </div>
-      ) : density === "list" ? (
+      {density === "list" ? (
         <ul className="grid gap-1 lg:grid-cols-2 lg:gap-x-6">
           {shown.map((c) => (
             <li key={c.id}>
