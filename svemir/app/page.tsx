@@ -9,7 +9,7 @@ import BlocksVibeView from "@/components/BlocksVibeView";
 import ChannelsView, { type IndexChannel } from "@/components/ChannelsView";
 import HomeView from "@/components/home/HomeView";
 import { loadGarden } from "@/lib/garden";
-import { isHomeSummary } from "@/lib/home";
+import { HOME_BLOCK_COUNT, isHomeSummary } from "@/lib/home";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { compareChannelRecency } from "@/lib/channels";
 import {
@@ -430,20 +430,20 @@ const loadHomeData = unstable_cache(
         .select(`${ITEM_CARD_COLUMNS}, connections(channels(slug, title))`)
         .order("created_at", { ascending: false })
         // Plenty of spare rows: duplicate saves are merged below, and the
-        // grid needs a full 24 for four even rows of 6.
-        .limit(48),
+        // grid needs enough for its full rows.
+        .limit(HOME_BLOCK_COUNT * 2),
       loadIndexChannels(client, "updated"),
       loadGarden(client),
     ]);
     return {
-      newest: dedupeBlocks((newest ?? []) as BlockRow[]).slice(0, 24).map(slimForCard),
+      newest: dedupeBlocks((newest ?? []) as BlockRow[]).slice(0, HOME_BLOCK_COUNT).map(slimForCard),
       // Only what the homepage shows, so the cached copy stays small.
       channels: chRes.channels.filter((c) => c.block_count > 0).slice(0, HOME_CHANNELS),
       gardens: garden.gardens,
       roots: garden.roots,
     };
   },
-  ["svemir-home-v2"],
+  ["svemir-home-v3"],
   { revalidate: 3600, tags: [HOME_TAG] }
 );
 

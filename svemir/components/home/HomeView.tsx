@@ -4,10 +4,10 @@ import type { IndexChannel } from "@/components/ChannelsView";
 import type { GardenChannel, GardenRoot } from "@/components/IdeaGarden";
 import BlockImage from "@/components/BlockImage";
 import HoverLink from "@/components/HoverLink";
-import BlockCard from "@/components/BlockCard";
 import { shortDate } from "@/lib/format";
 import HomeSearchField from "./HomeSearchField";
 import HomeGarden from "./HomeGarden";
+import JustAdded from "./JustAdded";
 
 /**
  * The archive summary homepage (the bare "/"), laid out as a 12-column grid
@@ -101,10 +101,6 @@ export default function HomeView({
   roots: GardenRoot[];
 }) {
   const recentChannels = channels.filter((c) => c.block_count > 0).slice(0, 8);
-  // Full rows only: 24 when available, otherwise rounded down to a multiple
-  // of 6 (the desktop column count) so the last row is never ragged.
-  const blocks =
-    newest.length >= 6 ? newest.slice(0, Math.min(24, newest.length - (newest.length % 6))) : newest;
 
   return (
     <main className="grid grid-cols-1 gap-x-6 gap-y-14 px-5 pb-28 pt-6 sm:px-8 lg:grid-cols-12 lg:gap-y-20">
@@ -135,21 +131,12 @@ export default function HomeView({
         </div>
       </section>
 
-      {/* Row 2: Just added blocks, full width: four rows at every size
-          (8 on phones at 2 across, 12 at 3 across, 24 on desktop at 6 across). */}
-      {blocks.length > 0 && (
+      {/* Row 2: Just added blocks, full width: seven rows at every size, plus a
+          "See more" button that opens five more at a time. */}
+      {newest.length > 0 && (
         <section className="flex flex-col gap-5 lg:col-span-12">
           <CardHead title="Just added blocks" href="/?view=blocks" label="All blocks" />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {blocks.map((b, i) => (
-              <div
-                key={b.id}
-                className={i >= 12 ? "hidden lg:block" : i >= 8 ? "hidden sm:block" : undefined}
-              >
-                <BlockCard block={b} />
-              </div>
-            ))}
-          </div>
+          <JustAdded newest={newest} />
         </section>
       )}
 
